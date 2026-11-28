@@ -11,6 +11,114 @@
         ],
         "createdAt": "2026-10-28T20:11:24.987Z",
         "reason": "Claude: static HTML scan can't see styles-v3.css paddings; rendered-page detect on the dev server reports 0 cramped-padding"
+      },
+      {
+        "rule": "tight-leading",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-11-28T17:54:31.340Z",
+        "reason": "Claude: static HTML scan can't see styles-v4.css; rendered-page detect at 390x844 and 1280x800 reports 0 tight-leading (computed 1.42 / 1.32 / 1.38)"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-11-28T17:54:31.364Z",
+        "reason": "Claude: static HTML scan can't see styles-v4.css paddings; rendered-page detect at 390x844 and 1280x800 reports 0 cramped-padding"
+      },
+      {
+        "rule": "buried-raster",
+        "value": "*",
+        "files": [
+          "v5/base/index.html"
+        ],
+        "createdAt": "2026-11-28T18:55:18.732Z",
+        "reason": "Claude: the two header logos are a crossfade pair (colour on the white bar, white on the blue wall); the white one is opacity 1 at the top of the page, seen in the rendered hero"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "v5/base/index.html"
+        ],
+        "createdAt": "2026-11-28T18:55:18.760Z",
+        "reason": "Claude: static HTML scan can't see v5/base.css; rendered page computes headword 174px vs body 16px (10.9x)"
+      },
+      {
+        "rule": "buried-raster",
+        "value": "*",
+        "files": [
+          "v5/stories/index.html"
+        ],
+        "createdAt": "2026-11-28T19:26:32.721Z",
+        "reason": "Claude: same header logo crossfade pair as v5/base (white logo is opacity 1 on the blue wall, verified rendered in base and pregunta)"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "v5/stories/index.html"
+        ],
+        "createdAt": "2026-11-28T19:26:32.737Z",
+        "reason": "Claude: static HTML scan can't see v5/base.css; rendered base computes headword 174px vs body 16px"
+      },
+      {
+        "rule": "buried-raster",
+        "value": "*",
+        "files": [
+          "v5/pregunta/index.html"
+        ],
+        "createdAt": "2026-11-28T19:26:32.754Z",
+        "reason": "Claude: same header logo crossfade pair as v5/base (white logo is opacity 1 on the blue wall, verified rendered in base and pregunta)"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "v5/pregunta/index.html"
+        ],
+        "createdAt": "2026-11-28T19:26:32.771Z",
+        "reason": "Claude: static HTML scan can't see v5/base.css; rendered base computes headword 174px vs body 16px"
+      },
+      {
+        "rule": "buried-raster",
+        "value": "*",
+        "files": [
+          "v5/cuaderno/index.html"
+        ],
+        "createdAt": "2026-11-28T19:26:32.787Z",
+        "reason": "Claude: same header logo crossfade pair as v5/base (white logo is opacity 1 on the blue wall, verified rendered in base and pregunta)"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "v5/cuaderno/index.html"
+        ],
+        "createdAt": "2026-11-28T19:26:32.803Z",
+        "reason": "Claude: static HTML scan can't see v5/base.css; rendered base computes headword 174px vs body 16px"
+      },
+      {
+        "rule": "buried-raster",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-11-28T21:12:03.383Z",
+        "reason": "Claude: the two header logos are a crossfade pair (colour on the white bar, white on the blue wall); the white one is opacity 1 at the top of the page, seen in the rendered hero"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-11-28T21:12:03.423Z",
+        "reason": "Claude: static HTML scan can't see styles-v4.css; the rendered hero headword is far larger than the 16px body (seen at 375 and 1440 wide)"
       }
     ]
   }

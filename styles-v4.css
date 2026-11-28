@@ -1,5 +1,7 @@
 /* ============================================================
-   Instituto Británico de Rivera — landing v4 · "Hello, Rivera"
+   Instituto Británico de Rivera — landing · "Hello, Rivera"
+   (the base, then the "La pregunta" rules at the end of this file;
+   built from v5/base.css + v5/pregunta/pregunta.css)
    The page plays between two languages. Spanish is the headword,
    English is the small gloss; the big English words (Kids, Teens,
    one, two…) are the pictures a parent learns along the way.
@@ -7,12 +9,36 @@
    dot. Photos use two masks only: the speech bubble and the
    circle. Red is the teacher's pen.
    Grounds: white · pale blue · blue · red, never the same twice
-   in a row. Bold full-colour sections: Exámenes, Testimonios,
-   Contacto.
+   in a row. Bold full-colour sections: Exámenes, Contacto.
    Type: Bricolage Grotesque (display + text, optical sizes),
          Gentium Book Plus italic (glosses & pronunciation),
          Playwrite GB S (teacher's handwriting, one note per section).
+
+   State classes on <html>:
+     .js     added inline in <head>. Gates only things that are safe
+             if base.js never runs (the hero sliding under the header,
+             the second face of each flip).
+     .ready  added by base.js itself, first thing. Every state that
+             would strand content without the script keys off it:
+             the transparent header on the wall, the menu sheet, the
+             course switch, the hidden "En Kids y Adults" lines and
+             every hidden start state of the once-on-enter motion.
    ============================================================ */
+
+/* Fonts are served from this site (Latin subsets), so there is no
+   render-blocking request to another origin. */
+@font-face {
+  font-family: "Bricolage Grotesque"; font-style: normal; font-weight: 400 800; font-stretch: 75% 100%;
+  font-display: swap; src: url("assets/fonts/bricolage-grotesque-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Gentium Book Plus"; font-style: italic; font-weight: 400;
+  font-display: swap; src: url("assets/fonts/gentium-book-plus-italic-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Playwrite GB S"; font-style: normal; font-weight: 400;
+  font-display: swap; src: url("assets/fonts/playwrite-gb-s.woff2") format("woff2");
+}
 
 :root {
   --blue: #00247D;
@@ -31,13 +57,26 @@
   --f-hand: "Playwrite GB S", "Segoe Print", "Bradley Hand", cursive;
 
   --wrap: 1320px;
-  --gut: max(20px, min(5vw, 64px), env(safe-area-inset-left), env(safe-area-inset-right));
+  --gut: max(20px, min(5vw, 64px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   --head: 64px;
   --bar: 60px;           /* phone WhatsApp bar */
   --sec: clamp(48px, 9vw, 136px);
   --bowl: clamp(56px, 12vw, 200px);
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --roll: cubic-bezier(0.7, 0, 0.18, 1);
+
+  /* v5 motion tokens. Entering/leaving and presses: --ease-out.
+     Moving on screen: --ease-in-out. Sheets and the dock: --ease-drawer.
+     Stamps landing: --stamp (a small overshoot). Colour/hover: plain ease. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --stamp: cubic-bezier(0.3, 1.5, 0.55, 1);
+  --ease: var(--ease-out);                 /* v4 name, kept as an alias */
+  --roll: cubic-bezier(0.7, 0, 0.18, 1);   /* the Spanish⇄English letter roll */
+  --t-press: 160ms;      /* :active feedback */
+  --t-fast: 200ms;       /* colour, small fades, exits */
+  --t-ui: 250ms;         /* header swap, bubble recolour, small entrances */
+  --t-move: 300ms;       /* things that travel: red bar, sheet, dock */
+  --t-bowl: 240ms;       /* the bowl-mirror radius change */
 }
 @media (min-width: 1024px) { :root { --head: 80px; --bar: 0px; } }
 
@@ -49,7 +88,10 @@ html {
   scroll-padding-top: calc(var(--head) + 12px);
   scroll-padding-bottom: calc(var(--bar) + 12px);
 }
-html.menu-open { overflow: hidden; }
+/* v5: locked on <body>, not <html>. Body's overflow then still propagates
+   to the viewport, so the overflow-x: hidden fallback below can never
+   turn <body> into a scroll box (which would unstick the header). */
+html.menu-open body { overflow: hidden; }
 
 body {
   font-family: var(--f);
@@ -59,6 +101,7 @@ body {
   background: var(--white);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  overflow-x: hidden;   /* v5: fallback for browsers without clip */
   overflow-x: clip;
 }
 @media (min-width: 1024px) { body { font-size: 18px; } }
@@ -73,8 +116,9 @@ h1, h2, h3 { font-weight: inherit; font-size: inherit; text-wrap: balance; }
 ::selection { background: var(--red); color: var(--white); }
 
 :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; border-radius: 6px; }
+/* v5: the Instagram card left this list; its ring sits on the white page, so it stays red */
 .on-dark :focus-visible, .c-kids :focus-visible, .c-teens :focus-visible, .c-exams :focus-visible,
-.nav.is-open :focus-visible, .ev-ig :focus-visible { outline-color: var(--white); }
+.nav.is-open :focus-visible { outline-color: var(--white); }
 
 .sr-only {
   position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -89,6 +133,7 @@ h1, h2, h3 { font-weight: inherit; font-size: inherit; text-wrap: balance; }
   font-weight: 700; text-decoration: none; border-radius: 4px 24px 24px 4px;
 }
 .skip:focus { top: 12px; }
+.skip:focus-visible { outline-color: var(--white); outline-offset: -6px; }   /* v5: white ring on navy */
 
 .ico { width: 22px; height: 22px; flex: none; }
 
@@ -96,10 +141,23 @@ h1, h2, h3 { font-weight: inherit; font-size: inherit; text-wrap: balance; }
    FLIP — a word that trades places with its translation.
    Both faces share one grid cell, so nothing around it moves.
    Letters are inline spans (kerning survives) nudged with `top`.
+   `top` is deliberate: a transform needs inline-block letters, and
+   that drops kerning (measured: "Team" +3.3px at 49px, "Your course"
+   +3.9px, "ello," +2.3px at 110px). Each roll plays once.
    Every roll is followed by a timed "settle" with no transition:
    no text ever depends on an animation finishing.
+   v5: the timing is per flip. base.js reads --flip-ms and --flip-gap
+   (both in ms) from the flip itself, so its settle timer always
+   matches the CSS. A roll reversed half-way ([data-rev]) retraces
+   its path at once: "back" is "out" in the other direction.
    ============================================================ */
-.flip { display: inline-grid; justify-items: start; }
+.flip {
+  --flip-ms: 720ms;            /* one letter's roll */
+  --flip-gap: 34ms;            /* stagger between letters */
+  --flip-ease: var(--roll);
+  display: inline-grid; justify-items: start;
+}
+.flip[data-flip="hover"] { --flip-ms: 240ms; --flip-gap: 30ms; --flip-ease: var(--ease-out); }   /* nav: quick, follows the pointer */
 .flip > .face { grid-area: 1 / 1; white-space: nowrap; }
 html:not(.js) .flip > .face + .face { display: none; }
 .js .flip:not(.is-ready) > .face + .face { visibility: hidden; }
@@ -108,13 +166,15 @@ html:not(.js) .flip > .face + .face { display: none; }
 .flip .wd { white-space: nowrap; }
 .flip .ch {
   position: relative; top: 0;
-  transition: top 0.72s var(--roll), opacity 0.36s linear;
-  transition-delay: calc(var(--i, 0) * 34ms);
+  transition: top var(--flip-ms) var(--flip-ease), opacity calc(var(--flip-ms) / 2) linear;
+  transition-delay: calc(var(--i, 0) * var(--flip-gap));
 }
+.flip[data-rev] .ch { transition-delay: 0s; }
 .flip .face[data-st="out"] .ch { top: -1.05em; opacity: 0; }
+.flip .face[data-st="back"] .ch { top: 1.05em; opacity: 0; }
 .flip .face[data-st="wait"] .ch { top: 1.05em; opacity: 0; transition: none; }
 .flip .face[data-st="in"] .ch { top: 0; opacity: 1; }
-.flip .face[data-st="out"] { pointer-events: none; }
+.flip .face[data-st="out"], .flip .face[data-st="back"] { pointer-events: none; }
 .flip .face[data-st="rest"] .ch { top: 0; opacity: 1; transition: none; }
 .flip .face[data-st="gone"] { visibility: hidden; }
 .flip .face[data-st="gone"] .ch { top: 1.05em; opacity: 0; transition: none; }
@@ -129,26 +189,30 @@ html:not(.js) .flip > .face + .face { display: none; }
   font: 700 16px/1.1 var(--f); font-stretch: 92%;
   text-decoration: none; white-space: nowrap;
   border-radius: 6px 999px 999px 6px;
-  transition: border-radius 0.4s var(--ease), background-color 0.2s, color 0.2s;
+  transition: border-radius var(--t-bowl) var(--ease-out), background-color var(--t-fast) ease, color var(--t-fast) ease, transform var(--t-press) var(--ease-out);
 }
-@media (hover: hover) { .btn:hover { border-radius: 999px 6px 6px 999px; } }
 .btn-lg { min-height: 58px; padding: 0 30px 0 22px; font-size: 18px; }
 .btn-lg .ico { width: 24px; height: 24px; }
 .btn-red { background: var(--red); color: var(--white); }
-.btn-red:hover { background: var(--red-ink); }
 .btn-blue { background: var(--blue); color: var(--white); }
-.btn-blue:hover { background: var(--blue-ink); }
 .btn-white { background: var(--white); color: var(--blue); }
-.btn-white:hover { background: var(--blue-ink); color: var(--white); }
 .c-teens .btn-white { color: var(--red); }
-.c-teens .btn-white:hover { background: var(--red-ink); color: var(--white); }
+/* v5: every hover lives behind a fine pointer, so a tap never leaves one stuck */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { border-radius: 999px 6px 6px 999px; }
+  .btn-red:hover { background: var(--red-ink); }
+  .btn-blue:hover { background: var(--blue-ink); }
+  .btn-white:hover { background: var(--blue-ink); color: var(--white); }
+  .c-teens .btn-white:hover { background: var(--red-ink); color: var(--white); }
+}
 
 .link {
   display: inline-flex; align-items: center; min-height: 44px;
   font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px;
   text-underline-offset: 0.28em; text-decoration-color: var(--red);
+  transition: transform var(--t-press) var(--ease-out);
 }
-.link:hover { color: var(--red); }
+@media (hover: hover) and (pointer: fine) { .link:hover { color: var(--red); } }
 
 /* ============================================================
    PHOTO SHAPES — two only: the speech bubble (one square corner
@@ -156,7 +220,7 @@ html:not(.js) .flip > .face + .face { display: none; }
    ============================================================ */
 .ph { position: relative; container-type: inline-size; }
 .ph img { width: 100%; height: 100%; object-fit: cover; background: var(--sky); }
-.ph-bubble img { aspect-ratio: 4 / 3; border-radius: 30cqi 30cqi 30cqi 0; }
+.ph-bubble img { aspect-ratio: 4 / 3; border-radius: 84px 84px 84px 0; border-radius: 30cqi 30cqi 30cqi 0; }   /* v5: px first for browsers without container units */
 .ph-dot img { aspect-ratio: 1; border-radius: 50%; }
 
 /* the ring stamp: 36 años, B2 First, C1 Advanced, C2 Proficiency */
@@ -164,7 +228,7 @@ html:not(.js) .flip > .face + .face { display: none; }
   position: relative;
   display: grid; place-items: center; width: 72px; height: 72px;
   border-radius: 50%; background: var(--red); color: var(--white);
-  text-align: center; font-weight: 700; font-stretch: 80%; font-size: 10.5px; line-height: 1;
+  text-align: center; font-weight: 700; font-stretch: 80%; font-size: 11px; line-height: 1;
   transform: rotate(-9deg);
 }
 .stamp::before { content: ""; position: absolute; inset: 4px; border: 1.5px solid var(--white); border-radius: 50%; }
@@ -189,7 +253,6 @@ html:not(.js) .flip > .face + .face { display: none; }
 .tag--l .tag-card { left: auto; right: 9px; border-radius: 16px 16px 3px 16px; }
 .tag--bl .tag-card { bottom: auto; top: 9px; left: auto; right: 9px; border-radius: 16px 3px 16px 16px; }
 .tag-card b { font-weight: 700; font-size: 17px; font-stretch: 92%; letter-spacing: -0.005em; }
-.tag-card i { font-family: var(--f-ipa); font-size: 15px; color: var(--blue-70); }
 .tag-card span { color: var(--red); font-weight: 600; }
 
 /* Teacher's red pen — one note per section, never carrying information alone */
@@ -211,7 +274,7 @@ html:not(.js) .flip > .face + .face { display: none; }
 .top {
   position: sticky; top: 0; z-index: 50;
   background: var(--white);
-  transition: box-shadow 0.25s;
+  transition: box-shadow var(--t-ui) ease;   /* the HERO block below takes this over */
 }
 .top.is-scrolled { box-shadow: 0 2px 0 var(--blue-15); }
 .top-in { height: var(--head); display: flex; align-items: center; gap: 12px; }
@@ -231,47 +294,54 @@ html:not(.js) .flip > .face + .face { display: none; }
   background: var(--sky); font-weight: 700; font-size: 16px;
 }
 .menu-btn-i { position: relative; width: 32px; height: 32px; border-radius: 50%; background: var(--blue); }
+/* v5: the two bars meet and cross with transform only (no `top`) */
 .menu-btn-i i {
   position: absolute; left: 9px; right: 9px; height: 2px; background: var(--white); border-radius: 2px;
-  transition: transform 0.3s var(--ease), top 0.3s var(--ease);
+  transition: transform var(--t-fast) var(--ease-in-out);
 }
 .menu-btn-i i:first-child { top: 12px; }
 .menu-btn-i i:last-child { top: 18px; }
-.menu-btn[aria-expanded="true"] .menu-btn-i i:first-child { top: 15px; transform: rotate(45deg); }
-.menu-btn[aria-expanded="true"] .menu-btn-i i:last-child { top: 15px; transform: rotate(-45deg); }
+.menu-btn[aria-expanded="true"] .menu-btn-i i:first-child { transform: translateY(3px) rotate(45deg); }
+.menu-btn[aria-expanded="true"] .menu-btn-i i:last-child { transform: translateY(-3px) rotate(-45deg); }
 
 .nav-list a { text-decoration: none; }
 .nav-gloss { display: none; }
 
 @media (max-width: 1179.98px) {
-  /* phone & tablet: a full-screen sheet of bilingual entries */
-  .js .nav {
-    position: fixed; top: var(--head); left: 0; right: 0; z-index: 49;
-    height: calc(100vh - var(--head)); height: calc(100svh - var(--head));
+  /* phone & tablet: a full-screen sheet of bilingual entries.
+     v5: pinned to the viewport's edges (top: --head, bottom: 0) instead of
+     a 100svh height, so no gap opens when Safari's toolbar collapses.
+     Opens with the drawer curve, closes faster. */
+  .ready .nav {
+    position: fixed; top: var(--head); right: 0; bottom: 0; left: 0; z-index: 49;
     display: flex; flex-direction: column; justify-content: space-between; gap: 28px;
-    padding: 8px var(--gut) calc(24px + env(safe-area-inset-bottom));
+    padding: 8px var(--gut) calc(24px + env(safe-area-inset-bottom, 0px));
     background: var(--blue); color: var(--white);
     overflow-y: auto; overscroll-behavior: contain;
     visibility: hidden; opacity: 0; transform: translateY(-8px);
-    transition: opacity 0.25s, transform 0.3s var(--ease), visibility 0s 0.3s;
+    transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out), visibility 0s 150ms;
   }
-  .js .nav.is-open { visibility: visible; opacity: 1; transform: none; transition: opacity 0.25s, transform 0.3s var(--ease); }
-  .js .nav-list li + li { border-top: 2px solid rgba(255, 255, 255, 0.16); }
-  .js .nav-list a { display: block; padding: 12px 0 10px; }
-  .js .nav-list .flip { font-size: clamp(44px, 12.5vw, 76px); font-weight: 800; font-stretch: 75%; line-height: 0.84; letter-spacing: -0.02em; }
-  .js .nav-gloss { display: block; margin-top: 4px; font-family: var(--f-ipa); font-style: italic; font-size: 18px; line-height: 1.2; }
+  .ready .nav.is-open { visibility: visible; opacity: 1; transform: none; transition: opacity var(--t-fast) var(--ease-out), transform var(--t-move) var(--ease-drawer); }
+  .ready .nav-list li + li { border-top: 2px solid rgba(255, 255, 255, 0.16); }
+  .ready .nav-list a { display: block; padding: 12px 0 10px; transition: transform var(--t-press) var(--ease-out); }
+  .ready .nav-list .flip { font-size: clamp(44px, 12.5vw, 76px); font-weight: 800; font-stretch: 75%; line-height: 0.84; letter-spacing: -0.02em; }
+  .ready .nav-gloss { display: block; margin-top: 4px; font-family: var(--f-ipa); font-style: italic; font-size: 18px; line-height: 1.2; }
   .nav-foot { display: grid; gap: 14px; justify-items: start; font-size: 16px; }
   .nav-foot .btn-red { background: var(--white); color: var(--blue); }
   .nav-foot .ico { color: var(--red); }
   .nav-foot p a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
 
-  /* without JavaScript the menu button can't work: show the links as a row under the brand */
-  html:not(.js) .menu-btn { display: none; }
-  html:not(.js) .top-in { height: auto; min-height: var(--head); flex-wrap: wrap; padding-block: 8px; }
-  html:not(.js) .nav { order: 3; flex-basis: 100%; }
-  html:not(.js) .nav-list { display: flex; flex-wrap: wrap; column-gap: 18px; }
-  html:not(.js) .nav-list a { display: flex; align-items: center; min-height: 44px; font-weight: 700; }
-  html:not(.js) .nav-foot { display: none; }
+  /* without base.js the menu button can't work: show the links as a row under the brand */
+  html:not(.ready) .menu-btn { display: none; }
+  html:not(.ready) .top-in { height: auto; min-height: var(--head); flex-wrap: wrap; padding-block: 8px; }
+  html:not(.ready) .nav { order: 3; flex-basis: 100%; }
+  html:not(.ready) .nav-list { display: flex; flex-wrap: wrap; column-gap: 18px; }
+  html:not(.ready) .nav-list a { display: flex; align-items: center; min-height: 44px; font-weight: 700; }
+  html:not(.ready) .nav-foot { display: none; }
+}
+@media (max-width: 1179.98px) and (prefers-reduced-motion: reduce) {
+  /* reduced motion: the sheet fades in place */
+  .ready .nav, .ready .nav.is-open { transform: none; }
 }
 @media (min-width: 1180px) {
   .brand img { width: 44px; height: 44px; }
@@ -279,18 +349,23 @@ html:not(.js) .flip > .face + .face { display: none; }
   .menu-btn { display: none; }
   .nav { margin-right: 14px; }
   .nav-list { display: flex; gap: 2px; }
-  .nav-list a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 600; font-size: 17px; border-radius: 999px; transition: background-color 0.2s; }
+  .nav-list a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 600; font-size: 17px; border-radius: 999px; transition: background-color var(--t-fast) ease, transform var(--t-press) var(--ease-out); }
   .nav-list .flip { justify-items: center; } /* "Sedes" sits centred in the room "Branches" needs */
-  .nav-list a:hover { background: var(--sky); }
   .nav-foot { display: none; }
+}
+@media (min-width: 1180px) and (hover: hover) and (pointer: fine) {
+  .nav-list a:hover { background: var(--sky); }
 }
 
 /* ============================================================
    HERO — "Hello, Rivera." The i of Rivera is the logo's red bar.
+   The wall itself ("La pared azul") is laid out in the HERO block
+   further down; these are the parts it shares.
+   v5: the v3/v4 bubble-hero rules (.hero-grid, -copy, -where, -art,
+   -patio, -team, -note and the generic .seal) were removed: the page
+   no longer has those elements and .wall .seal overrides every
+   property the generic seal set.
    ============================================================ */
-.hero { padding-block: clamp(14px, 3vw, 40px) clamp(28px, 6vw, 96px); }
-.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
-
 .hello {
   font-weight: 800; font-stretch: 75%;
   font-size: clamp(112px, calc((100vw - 2 * var(--gut)) / 2.2), 300px);
@@ -310,40 +385,13 @@ html:not(.js) .flip > .face + .face { display: none; }
   border: max(2px, 0.011em) solid var(--white); border-radius: 50%;
 }
 
-.hero-copy { margin-top: clamp(18px, 3vw, 40px); max-width: 33rem; }
 .hero-lede { font-size: clamp(18px, 1.7vw, 24px); line-height: 1.42; font-weight: 500; letter-spacing: -0.003em; }
 .hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 20px; }
 .btn-hero { min-height: 52px; gap: 8px; padding: 0 18px 0 14px; font-size: 16px; }
 @media (min-width: 720px) { .btn-hero { min-height: 58px; padding: 0 30px 0 22px; font-size: 18px; } .btn-hero .ico { width: 24px; height: 24px; } .hero-cta { gap: 14px 26px; margin-top: 26px; } }
-.hero-where { margin-top: 28px; max-width: 34rem; font-size: 15px; line-height: 1.45; color: var(--blue-70); }
-
-.hero-art { position: relative; container-type: inline-size; margin-top: max(36px, 10cqi); padding-bottom: 25%; }
-.hero-patio { width: 100%; }
-.hero-team {
-  position: absolute; top: 57cqi; right: 3cqi; width: 39cqi;
-  border-radius: 50%; overflow: hidden;
-  box-shadow: 0 0 0 6px var(--white); outline: 3px solid var(--red); outline-offset: 9px;
-}
-.hero-team img { transform: scale(1.3); transform-origin: 40% 58%; }
-.hero-note { top: 82cqi; right: 47cqi; align-items: center; }
-.hero-note svg { width: 42px; height: 30px; }
-/* 36 años: the institute's age as a ring stamp on the bubble's corner */
-.seal { position: absolute; z-index: 3; left: -1cqi; top: -9cqi; width: 26cqi; height: 26cqi; min-width: 92px; min-height: 92px; max-width: 136px; max-height: 136px; font-size: clamp(11px, 3cqi, 15px); }
-.seal span { max-width: 6.5em; line-height: 1.02; }
-.seal b { font-size: clamp(36px, 10cqi, 58px); }
-.seal::before { inset: 5px; border-width: 2px; }
 
 @media (min-width: 1024px) {
-  .hero-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
-  .hello { grid-column: 1 / span 8; grid-row: 1; font-size: min(20.6vw, 300px); position: relative; z-index: 1; }
-  .hero-copy { grid-column: 1 / span 5; grid-row: 2; }
-  .hero-where { grid-column: 1 / span 5; grid-row: 3; margin-top: 20px; }
-  /* the bubble's top meets the cap of the H; its square corner (the tail) lands on "Rivera." */
-  .hero-art { grid-column: 8 / -1; grid-row: 1 / span 2; margin-top: calc(min(20.6vw, 300px) * 0.08); padding-bottom: 0; }
-  .hero-team { top: 96cqi; right: auto; left: -20cqi; width: 36cqi; }
-  .seal { left: -15cqi; top: -4cqi; }
-  .hero-note { top: 113cqi; right: auto; left: 25cqi; flex-direction: row-reverse; }
-  .hero-note svg { transform: scaleX(-1); }
+  .hello { position: relative; z-index: 1; }
 }
 
 /* ============================================================
@@ -364,7 +412,6 @@ html:not(.js) .flip > .face + .face { display: none; }
 .entry-gloss { margin-top: 12px; font-family: var(--f-ipa); font-style: italic; font-size: clamp(20px, 2vw, 28px); line-height: 1.1; }
 .entry-gloss i { color: var(--blue-70); margin-left: 0.3em; }
 .on-dark .entry-gloss i { color: var(--blue-20); }
-.voices .entry-gloss i { color: var(--white); }
 .entry-def { margin-top: 10px; max-width: 40ch; font-size: clamp(17px, 1.55vw, 21px); line-height: 1.42; }
 .pen { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 3px; text-underline-offset: 0.2em; text-decoration-skip-ink: none; }
 
@@ -430,8 +477,8 @@ html:not(.js) .flip > .face + .face { display: none; }
 .c-ph-zoom img { border-radius: 0; transform: scale(2); transform-origin: 100% 4%; }
 
 /* the course's levels as seven growing bars — the logo's "i", seven times */
-.lvscale { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; font-size: 15px; line-height: 1; text-decoration: none; }
-.lvscale:hover span:last-child { text-decoration: underline; text-underline-offset: 0.25em; }
+.lvscale { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; font-size: 15px; line-height: 1; text-decoration: none; transition: transform var(--t-press) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .lvscale:hover span:last-child { text-decoration: underline; text-underline-offset: 0.25em; } }
 .lvscale-b { display: flex; align-items: flex-end; gap: 3px; }
 .lvscale-b i { width: 6px; background: currentColor; opacity: 0.28; }
 .lvscale-b i.on { opacity: 1; }
@@ -454,9 +501,10 @@ html:not(.js) .flip > .face + .face { display: none; }
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
   font-weight: 700; font-size: 15px; line-height: 1.2;
   text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; text-decoration-color: var(--red);
+  transition: transform var(--t-press) var(--ease-out);
 }
 .c-link .ico { width: 20px; height: 20px; color: var(--red); }
-.c-link:hover { color: var(--red); }
+@media (hover: hover) and (pointer: fine) { .c-link:hover { color: var(--red); } }
 
 @media (min-width: 720px) {
   .cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -498,7 +546,7 @@ html:not(.js) .flip > .face + .face { display: none; }
 
 .levels-head { display: grid; gap: clamp(26px, 5vw, 64px); }
 .lvf-label { font-weight: 700; font-size: 16px; }
-html:not(.js) .lvf-label { display: none; }
+html:not(.ready) .lvf-label { display: none; }
 
 /* the switch rides under the header for as long as the ladder is on screen */
 .lvf {
@@ -508,16 +556,16 @@ html:not(.js) .lvf-label { display: none; }
   background: var(--sky);
 }
 .lvf.is-stuck { box-shadow: 0 2px 0 var(--white); }
-html:not(.js) .lvf { display: none; }
+html:not(.ready) .lvf { display: none; }
 .lvf-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .lvf-btns button {
   flex: 1 1 auto; min-height: 46px; padding: 0 12px;
   border-radius: 6px 999px 999px 6px;
   background: var(--white); box-shadow: inset 0 0 0 2px var(--blue);
   font-weight: 700; font-size: 16px; font-stretch: 92%;
-  transition: background-color 0.2s, color 0.2s, box-shadow 0.2s, border-radius 0.4s var(--ease);
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease, box-shadow var(--t-fast) ease, border-radius var(--t-bowl) var(--ease-out), transform var(--t-press) var(--ease-out);
 }
-@media (hover: hover) { .lvf-btns button:hover { border-radius: 999px 6px 6px 999px; } }
+@media (hover: hover) and (pointer: fine) { .lvf-btns button:hover { border-radius: 999px 6px 6px 999px; } }
 .lvf-btns button[aria-pressed="true"] { background: var(--red); color: var(--white); box-shadow: inset 0 0 0 2px var(--red); }
 .lvf-now { font-size: 14px; line-height: 1.3; min-height: 1.3em; }
 @media (min-width: 720px) {
@@ -531,15 +579,24 @@ html:not(.js) .lvf { display: none; }
   position: relative; margin-top: clamp(10px, 2vw, 24px);
   padding-left: calc(var(--bar-w) + var(--bar-gap));
 }
-html:not(.js) .ladder { padding-left: 0; }
-html:not(.js) .lv-bar { display: none; }
+html:not(.ready) .ladder { padding-left: 0; }
+html:not(.ready) .lv-bar { display: none; }
+/* 300ms on the in-out curve (it moves on screen). Only transforms
+   animate: the bar slides (--y) and its red is a separate 100px strip
+   scaled to the bar's height (--h, in px, set by the script with the
+   height), so the ring and the label it carries are never squashed. */
 .lv-bar {
   position: absolute; left: 0; top: 0; width: var(--bar-w); height: 0;
-  background: var(--red);
   transform: translateY(var(--y, 0px));
-  transition: transform 0.6s var(--ease), height 0.6s var(--ease);
+  transition: transform var(--t-move) var(--ease-in-out);
 }
-.lv-bar.no-anim { transition: none; }
+.lv-bar::after {
+  content: ""; position: absolute; left: 0; top: 0; z-index: -1; width: 100%; height: 100px;
+  background: var(--red);
+  transform: scaleY(calc(var(--h, 0) / 100)); transform-origin: 0 0;
+  transition: transform var(--t-move) var(--ease-in-out);
+}
+.lv-bar.no-anim, .lv-bar.no-anim::after { transition: none; }
 .lv-bar::before {
   content: ""; position: absolute; left: 50%; top: 9px;
   width: 14px; height: 14px; transform: translateX(-50%);
@@ -568,25 +625,36 @@ html:not(.js) .lv-bar { display: none; }
   background: var(--white); color: var(--blue);
   border-radius: 22px 22px 22px 4px;
   font-weight: 600; font-size: 18px; line-height: 1.32; letter-spacing: -0.005em;
-  transition: background-color 0.35s, color 0.35s;
+  transition: background-color var(--t-ui) ease, color var(--t-ui) ease;
 }
 .lv.is-on .bubble { background: var(--blue); color: var(--white); }
+/* v5: "Lo subrayado es lo nuevo" — the underline is a background line, so
+   it can be drawn (background-size 0% → 100%, see the V5 block). At rest
+   it matches v4's text-decoration: 3px thick, its top 0.2em below the
+   baseline, through the descenders. The maths uses Bricolage
+   Grotesque's metrics (ascent 0.93em, descent 0.27em, so the inline box
+   ends 0.27em below the baseline): padding-bottom gives the line room
+   below that box, and the position lifts it back by 0.07em.
+   --ul is registered so the red ⇄ pink swap can fade with the bubble. */
+@property --ul { syntax: "<color>"; inherits: true; initial-value: #CF142B; }
 .bubble em {
+  --ul: var(--red);
   font-style: normal;
-  text-decoration: underline; text-decoration-color: var(--red);
-  text-decoration-thickness: 3px; text-underline-offset: 0.2em; text-decoration-skip-ink: none;
-  transition: text-decoration-color 0.35s;
+  padding-bottom: 3px;
+  background: linear-gradient(var(--ul), var(--ul)) 0 calc(100% - 0.07em) / 100% 3px no-repeat;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  transition: --ul var(--t-ui) ease;
 }
-.lv.is-on .bubble em { text-decoration-color: var(--pink); }
+.lv.is-on .bubble em { --ul: var(--pink); }
 .say-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .lv-gloss { margin-top: 8px; max-width: 52ch; font-size: 15px; line-height: 1.4; }
 /* on phones the course switch says it; the per-level list stays for screen readers (and shows without JS) */
 .lv-in { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; font-size: 14px; color: var(--blue-70); }
-html:not(.js) .lv-in { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; margin-top: 4px; }
-.lv-in span { transition: color 0.2s; }
+html:not(.ready) .lv-in { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; margin-top: 4px; }
+.lv-in span { transition: color var(--t-fast) ease; }
 .lv-in span.is-hl { color: var(--red); font-weight: 700; }
 
-.lv .stamp { position: absolute; right: 0; top: 6px; width: 64px; height: 64px; font-size: 10px; }
+.lv .stamp { position: absolute; right: 0; top: 6px; width: 64px; height: 64px; font-size: 11px; }
 .lv .stamp b { font-size: 22px; }
 
 .say-line .lv-note { position: static; align-items: center; gap: 2px; margin-left: 18px; }
@@ -621,7 +689,7 @@ html:not(.js) .lv-in { position: static; width: auto; height: auto; overflow: vi
    SEDES — two houses, two enamel street plates
    ============================================================ */
 .sites-grid { display: grid; gap: 28px; margin-top: clamp(28px, 5vw, 64px); }
-.site-ph img { aspect-ratio: 1440 / 821; border-radius: 24cqi 24cqi 24cqi 0; }
+.site-ph img { aspect-ratio: 1440 / 821; border-radius: 84px 84px 84px 0; border-radius: 24cqi 24cqi 24cqi 0; }
 .site-body { display: grid; gap: 14px; justify-items: start; margin-top: 20px; }
 .site-body p { max-width: 40ch; font-size: 16px; line-height: 1.45; }
 
@@ -632,9 +700,9 @@ html:not(.js) .lv-in { position: static; width: auto; height: auto; overflow: vi
   background: var(--white); color: var(--blue); text-decoration: none;
   border-radius: 9px;
   box-shadow: inset 0 0 0 3px var(--blue), inset 0 0 0 6px var(--white), inset 0 0 0 7px var(--blue), 0 3px 0 var(--blue-15);
-  transition: background-color 0.2s;
+  transition: background-color var(--t-fast) ease, transform var(--t-press) var(--ease-out);
 }
-.plate:hover { background: var(--sky); }
+@media (hover: hover) and (pointer: fine) { .plate:hover { background: var(--sky); } }
 .plate-st { font-weight: 800; font-stretch: 82%; font-size: clamp(24px, 6.4vw, 36px); line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; }
 .plate-row { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; font-size: 15px; line-height: 1.2; }
 .plate-name { color: var(--red); font-weight: 700; }
@@ -725,10 +793,10 @@ html:not(.js) .lv-in { position: static; width: auto; height: auto; overflow: vi
   display: grid; align-content: end; gap: 6px; aspect-ratio: 4 / 3; container-type: inline-size;
   padding: 22px 22px 20px; text-decoration: none;
   background: var(--blue); color: var(--white);
-  border-radius: 30cqi 30cqi 30cqi 0;
-  transition: background-color 0.2s;
+  border-radius: 84px 84px 84px 0; border-radius: 30cqi 30cqi 30cqi 0;
+  transition: background-color var(--t-fast) ease, transform var(--t-press) var(--ease-out);
 }
-.ig:hover { background: var(--red); }
+@media (hover: hover) and (pointer: fine) { .ig:hover { background: var(--red); } }
 .ig-en { font-family: var(--f-ipa); font-style: italic; font-size: 20px; }
 .ig-es { font-weight: 800; font-stretch: 80%; font-size: 30px; line-height: 0.95; }
 .ig-at { font-size: 13px; font-weight: 600; line-height: 1.25; text-decoration: underline; text-underline-offset: 0.22em; }
@@ -743,90 +811,40 @@ html:not(.js) .lv-in { position: static; width: auto; height: auto; overflow: vi
 }
 
 /* ============================================================
-   POR QUÉ — a counting lesson: one, two, three…
+   EQUIPO — the teachers, then a counting lesson: one, two, three.
+   v5: replaces "Por qué el Británico" in the same slot and ground,
+   keeping three of its six points word for word. The group photo
+   is landscape, so it takes the bubble, not the circle.
    ============================================================ */
-.why { background: var(--sky); }
-.why-body { margin-top: clamp(26px, 5vw, 64px); }
-.why-ph { width: 54%; margin: -36px 0 0 auto; }
-.why-ph img { object-position: 100% 50%; }
-.why-ph img, .voices-ph img { outline: 3px solid var(--red); outline-offset: 7px; }
-.count { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 18px; margin-top: 26px; }
-.count-n { display: block; color: var(--red); font-weight: 800; font-stretch: 75%; font-size: clamp(50px, 14vw, 112px); line-height: 0.8; letter-spacing: -0.02em; }
+.team { background: var(--sky); }
+/* "El equipo" has descenders and its gloss sits right below it: the
+   roll's window stops 0.13em under the word at every width */
+.team .entry-word .flip.is-ready { clip-path: inset(-0.12em -0.6em -0.13em -0.6em); }
+.team-body { margin-top: clamp(26px, 5vw, 64px); }
+.team-ph img { object-position: 50% 45%; }
+.count { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; margin-top: 30px; }
+.count-n { display: block; color: var(--red); font-weight: 800; font-stretch: 75%; font-size: clamp(50px, 9vw, 112px); line-height: 0.8; letter-spacing: -0.02em; }
 .count h3 { margin-top: 12px; font-weight: 800; font-stretch: 88%; font-size: 18px; line-height: 1.15; }
 .count p { margin-top: 6px; font-size: 15px; line-height: 1.42; }
-@media (min-width: 720px) { .why-ph { width: 40%; margin-top: -110px; } }
+@media (min-width: 720px) { .team-ph { width: 70%; } }
 @media (min-width: 1024px) {
-  .why-body { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: end; }
-  .why-ph { grid-column: 1 / span 3; width: 100%; margin: 0; }
-  .count { grid-column: 4 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 64px 40px; margin-top: 0; }
+  .team-body { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: end; }
+  .team-ph { grid-column: 1 / span 4; width: 100%; }
+  .count { grid-column: 5 / -1; gap: 64px 24px; margin-top: 0; }
+  .count-n { font-size: min(112px, 8vw); }
   .count h3 { font-size: 23px; margin-top: 18px; }
   .count p { font-size: 17px; max-width: 30ch; }
 }
 
 /* ============================================================
-   EMPRESAS — compact: one sentence for the meeting room
-   ============================================================ */
-.biz-grid { display: grid; gap: 26px; }
-.biz-bubble {
-  background: var(--blue); color: var(--white);
-  padding: 16px 24px 18px; border-radius: 34px 34px 34px 4px;
-  font-weight: 700; font-size: clamp(26px, 6.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em;
-}
-.biz-gloss { margin-top: 10px; padding-left: 6px; font-family: var(--f-ipa); font-style: italic; font-size: 20px; color: var(--blue-70); }
-.biz-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
-.biz-list > div { padding-top: 12px; border-top: 2px solid var(--blue-15); }
-.biz-list dt { font-weight: 800; font-stretch: 88%; font-size: 17px; line-height: 1.15; }
-.biz-list dd { margin-top: 4px; font-size: 15px; line-height: 1.38; }
-.biz-list .d-l { display: none; }
-@media (min-width: 720px) {
-  .biz-list { column-gap: 28px; }
-  .biz-list dt { font-size: 19px; }
-  .biz-list dd { font-size: 16px; }
-  .biz-list .d-s { display: none; }
-  .biz-list .d-l { display: inline; }
-}
-@media (min-width: 1024px) {
-  .biz-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 48px; align-items: start; }
-  .biz-grid .entry { grid-column: 1 / -1; }
-  .biz-say { grid-column: 1 / span 5; grid-row: 2; }
-  .biz-cta { grid-column: 1 / span 5; grid-row: 3; }
-  .biz-list { grid-column: 7 / -1; grid-row: 2 / span 2; row-gap: 22px; }
-}
-
-/* ============================================================
-   TESTIMONIOS — three speech bubbles on red
-   ============================================================ */
-.voices { background: var(--red); }
-.voices-ph { width: 50%; margin: -40px 0 0 auto; border-radius: 50%; overflow: hidden; outline: 3px solid var(--white); outline-offset: 7px; }
-.voices-ph img { outline: 0; transform: scale(1.45); transform-origin: 50% 50%; }
-.voice-grid { display: grid; gap: 26px; margin-top: clamp(26px, 5vw, 64px); }
-/* ready for real quotes: a small portrait can sit on the bubble's tail corner */
-.voice-ph { width: 64px; margin: 0 0 -20px 14px; position: relative; z-index: 1; }
-.voice-q {
-  background: var(--white); color: var(--blue);
-  padding: 20px 22px 22px; border-radius: 28px 28px 28px 4px;
-  font-weight: 600; font-size: 19px; line-height: 1.3;
-}
-.voice figcaption { margin-top: 12px; padding-left: 4px; font-size: 15px; line-height: 1.35; }
-.voice figcaption b { display: block; font-weight: 800; font-size: 17px; }
-@media (min-width: 720px) { .voices-ph { width: 34%; margin-top: -120px; } }
-@media (min-width: 1024px) {
-  .voices .wrap { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: end; }
-  .voices .entry { grid-column: 1 / span 9; }
-  .voices-ph { grid-column: 10 / -1; width: 100%; margin: 0; }
-  .voice-grid { grid-column: 1 / -1; }
-  .voice-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px; }
-  .voice-q { font-size: 22px; padding: 28px 30px 30px; border-radius: 36px 36px 36px 4px; min-height: 100%; }
-  .voice { display: grid; grid-template-rows: 1fr auto; }
-}
-
-/* ============================================================
    PAGOS — three calm dictionary entries
+   v5: white ground now (Equipo before it and Empresas after it
+   are pale blue), so the rules between entries turn pale blue.
    ============================================================ */
-.fees { background: var(--sky); padding-bottom: calc(var(--sec) + var(--bowl)); }
+.fees { background: var(--white); }
 .fees-body { margin-top: clamp(26px, 4vw, 0px); }
-.dict-e { padding: 16px 0 18px; border-top: 2px solid var(--white); }
-.dict-e:last-child { border-bottom: 2px solid var(--white); }
+.dict-e { padding: 16px 0 18px; border-top: 2px solid var(--blue-15); }
+.dict-e:last-child { border-bottom: 2px solid var(--blue-15); }
 .dict dt { font-weight: 800; font-stretch: 78%; font-size: clamp(30px, 8vw, 48px); line-height: 0.95; letter-spacing: -0.01em; }
 .dict-when { margin-top: 6px; font-family: var(--f-ipa); font-style: italic; font-size: 19px; color: var(--blue-70); }
 .dict-def { margin-top: 6px; max-width: 46ch; font-size: 16px; line-height: 1.45; }
@@ -838,6 +856,35 @@ html:not(.js) .lv-in { position: static; width: auto; height: auto; overflow: vi
   .dict-e { display: grid; grid-template-columns: 1fr 1.3fr; column-gap: 28px; }
   .dict-e dt { grid-column: 1; grid-row: 1 / span 2; }
   .dict-when { margin-top: 0; }
+}
+
+/* ============================================================
+   EMPRESAS — v5: a compact strip between Pagos and Contacto.
+   One bubble for the meeting room, one sentence, one button.
+   Its pale blue runs on under Contacto's bowl (that is what the
+   extra bottom padding is for).
+   ============================================================ */
+.biz {
+  --biz-pad: clamp(40px, 6vw, 88px);
+  background: var(--sky);
+  padding-block: var(--biz-pad) calc(var(--biz-pad) + var(--bowl));
+}
+.biz-grid { display: grid; gap: 22px; justify-items: start; }
+.biz-t { font-weight: 800; font-stretch: 85%; font-size: clamp(20px, 5.6vw, 30px); line-height: 1.05; letter-spacing: -0.01em; }
+.biz-t-gl { margin-left: 0.35em; font-family: var(--f-ipa); font-style: italic; font-weight: 400; font-size: 0.8em; letter-spacing: 0; color: var(--blue-70); }
+.biz-bubble {
+  background: var(--blue); color: var(--white);
+  padding: 16px 24px 18px; border-radius: 34px 34px 34px 4px;
+  font-weight: 700; font-size: clamp(26px, 6.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em;
+}
+.biz-gloss { margin-top: 10px; padding-left: 6px; font-family: var(--f-ipa); font-style: italic; font-size: 20px; color: var(--blue-70); }
+.biz-side { display: grid; gap: 18px; justify-items: start; }
+.biz-def { max-width: 40ch; font-size: clamp(17px, 1.55vw, 21px); line-height: 1.42; }
+@media (min-width: 1024px) {
+  .biz-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 28px; align-items: center; }
+  .biz-t { grid-column: 1 / -1; }
+  .biz-say { grid-column: 1 / span 6; }
+  .biz-side { grid-column: 8 / -1; }
 }
 
 /* ============================================================
@@ -868,14 +915,15 @@ html:not(.js) .lv-in { position: static; width: auto; height: auto; overflow: vi
   padding: 16px 34px 16px 18px;
   background: var(--white); color: var(--blue); text-decoration: none;
   border-radius: 40px 40px 40px 4px;
-  transition: background-color 0.2s, color 0.2s, border-radius 0.4s var(--ease);
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease, border-radius var(--t-bowl) var(--ease-out), transform var(--t-press) var(--ease-out);
 }
-.wa-big .ico { width: 46px; height: 46px; color: var(--red); transition: color 0.2s; }
+.wa-big .ico { width: 46px; height: 46px; color: var(--red); transition: color var(--t-fast) ease; }
 .wa-big b { display: block; font-size: clamp(20px, 2vw, 24px); font-weight: 800; font-stretch: 88%; line-height: 1.1; }
 .wa-big span span { display: block; margin-top: 2px; font-size: 16px; font-weight: 600; }
-.wa-big:hover { background: var(--red); color: var(--white); }
-@media (hover: hover) { .wa-big:hover { border-radius: 40px 40px 4px 40px; } }
-.wa-big:hover .ico { color: var(--white); }
+@media (hover: hover) and (pointer: fine) {
+  .wa-big:hover { background: var(--red); color: var(--white); border-radius: 40px 40px 4px 40px; }
+  .wa-big:hover .ico { color: var(--white); }
+}
 .contact-call { font-size: 17px; }
 .contact-call a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; text-underline-offset: 0.25em; }
 
@@ -887,7 +935,7 @@ html:not(.js) .lv-in { position: static; width: auto; height: auto; overflow: vi
 @media (min-width: 560px) { .where { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } .where > div:last-child { grid-column: auto; } }
 
 .contact-art { position: relative; width: 82%; max-width: 420px; }
-.contact-ph img { aspect-ratio: 1319 / 1600; border-radius: 30cqi 30cqi 30cqi 0; }
+.contact-ph img { aspect-ratio: 1319 / 1600; border-radius: 84px 84px 84px 0; border-radius: 30cqi 30cqi 30cqi 0; }
 .contact-cap { margin-top: 16px; max-width: 32ch; font-size: 16px; line-height: 1.45; }
 
 @media (min-width: 1024px) {
@@ -909,13 +957,13 @@ html:not(.js) .lv-in { position: static; width: auto; height: auto; overflow: vi
 .foot-motto { font-family: var(--f-hand); font-size: 15px; }
 .foot-col h2 { font-weight: 800; font-stretch: 88%; font-size: 15px; color: var(--blue-20); margin-bottom: 2px; }
 .foot-col a { display: flex; align-items: center; min-height: 44px; text-decoration: none; line-height: 1.2; }
-.foot-col a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+@media (hover: hover) and (pointer: fine) { .foot-col a:hover { text-decoration: underline; text-underline-offset: 0.25em; } }
 .foot-contact { grid-column: 1 / -1; display: flex; flex-wrap: wrap; column-gap: 24px; }
 .foot-contact h2 { flex-basis: 100%; }
 .foot-base {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px;
   position: relative;
-  margin-top: 36px; padding-top: 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  margin-top: 36px; padding-top: 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   font-size: 14px; color: var(--blue-20);
 }
 .foot-base::before { content: ""; position: absolute; top: 0; left: var(--gut); right: var(--gut); border-top: 1px solid rgba(255, 255, 255, 0.18); }
@@ -928,31 +976,43 @@ html:not(.js) .lv-in { position: static; width: auto; height: auto; overflow: vi
 /* ============================================================
    WHATSAPP BAR — phones only, full width, from the end of the
    hero until Contacto
+   v5: rises on the drawer curve (300ms), drops faster (200ms
+   ease-out); the red ⇄ blue tint fades. Pressed, it darkens
+   instead of shrinking (it is the full width of the screen).
    ============================================================ */
 .dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
   display: flex; align-items: center; justify-content: center; gap: 10px;
-  min-height: var(--bar); padding: 8px var(--gut) calc(8px + env(safe-area-inset-bottom));
+  min-height: var(--bar); padding: 8px var(--gut) calc(8px + env(safe-area-inset-bottom, 0px));
   background: var(--red); color: var(--white);
   box-shadow: 0 -3px 0 var(--white);
   font-weight: 700; font-size: 18px; font-stretch: 92%; text-decoration: none;
   transform: translateY(calc(100% + 4px));
-  transition: transform 0.35s var(--ease);
+  transition: transform var(--t-fast) var(--ease-out), background-color var(--t-fast) ease;
 }
 .dock .ico { width: 24px; height: 24px; }
-.dock.is-on { transform: none; }
+.dock.is-on { transform: none; transition: transform var(--t-move) var(--ease-drawer), background-color var(--t-fast) ease; }
 .dock.on-red { background: var(--blue); }
 .dock:focus-visible { outline-offset: -6px; outline-color: var(--white); }
+@media (prefers-reduced-motion: reduce) {
+  /* reduced motion: the bar fades in place instead of sliding */
+  .dock { transform: none; opacity: 0; visibility: hidden; transition: opacity var(--t-fast) ease, background-color var(--t-fast) ease, visibility 0s var(--t-fast); }
+  .dock.is-on { transform: none; opacity: 1; visibility: visible; transition: opacity var(--t-fast) ease, background-color var(--t-fast) ease; }
+}
 @media (min-width: 1024px) { .dock { display: none; } }
 
 /* ============================================================
    REDUCED MOTION
+   v5: gentler, not zero. Colour and opacity keep their 150–250ms
+   fades and the press feedback stays; what moves across the screen
+   stops moving (the red bar jumps, words cross-fade in place, the
+   menu sheet, the hamburger and the dock fade — see their rules).
    ============================================================ */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .btn, .wa-big, .lvf-btns button, .lv-bar, .dock, .ig, .plate { transition-property: background-color, color, box-shadow !important; transition-duration: 0.01s !important; }
-  .flip .ch { transition: opacity 0.2s linear !important; }
-  .flip .face[data-st="out"] .ch, .flip .face[data-st="wait"] .ch { top: 0; }
+  .lv-bar, .lv-bar::after { transition: none; }
+  .flip .ch { transition: opacity var(--t-fast) linear !important; }
+  .flip .face[data-st="out"] .ch, .flip .face[data-st="back"] .ch, .flip .face[data-st="wait"] .ch { top: 0; }
 }
 
 
@@ -970,35 +1030,46 @@ html:not(.js) .lv-in { position: static; width: auto; height: auto; overflow: vi
      4  grain over ground, photo and paint
      5  vocabulary tag
      6  the white page rising into the hero as a tab (lede + CTAs)
-   Overrides only; loaded after styles-v4.css.
+   Overrides of the rules above (v4 merged hero-1.css in here).
    ============================================================ */
 
 /* ---------- header: white on the wall, normal once past it ----------
-   The bar changes state in one frame: a fade could leave the brand
-   sitting on the giant letters for a moment. */
-.top { background: transparent; }
+   The swap fades (v5: 250ms ease). The bar is already solid navy by the
+   time it happens (.is-scrolled), so the brand never sits on the giant
+   letters.
+   v5: the solid white bar is the default. The see-through bar on the
+   wall needs base.js (it is the script that turns it white again once
+   the wall has gone by), so it keys off .ready, not .js. */
+.top { --swap: var(--t-ui) ease; background: transparent; transition: color var(--swap), box-shadow var(--swap); }
 .top::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
   background: var(--white);
+  transition: opacity var(--swap), background-color var(--swap);
+}
+.brand-mark img, .top .menu-btn-i { transition: opacity var(--swap), background-color var(--swap); }
+.top .menu-btn { transition: background-color var(--swap), border-radius var(--t-bowl) var(--ease-out), transform var(--t-press) var(--ease-out); }
+.top .menu-btn-i i { transition: transform var(--t-fast) var(--ease-in-out), background-color var(--swap); }
+@media (prefers-reduced-motion: reduce) {
+  .top .menu-btn-i i { transition: background-color var(--swap); }   /* the X appears without turning */
 }
 .brand-mark { position: relative; display: block; flex: none; width: 40px; height: 40px; }
 .brand .brand-mark img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .brand-mark-w { opacity: 0; }
 @media (min-width: 1180px) { .brand-mark { width: 44px; height: 44px; } }
 
-.js .top:not(.off-wall) { color: var(--white); box-shadow: none; }
-.js .top:not(.off-wall)::before { opacity: 0; }
-.js .top:not(.off-wall) .brand-mark-c { opacity: 0; }
-.js .top:not(.off-wall) .brand-mark-w { opacity: 1; }
-.js .top:not(.off-wall) .menu-btn { background: rgba(255, 255, 255, 0.16); }
-.js .top:not(.off-wall) .menu-btn-i { background: var(--white); }
-.js .top:not(.off-wall) .menu-btn-i i { background: var(--blue); }
-.js .top:not(.off-wall) :focus-visible { outline-color: var(--white); }
-@media (min-width: 1180px) { .js .top:not(.off-wall) .nav-list a:hover { background: rgba(255, 255, 255, 0.14); } }
+.ready .top:not(.off-wall) { color: var(--white); box-shadow: none; }
+.ready .top:not(.off-wall)::before { opacity: 0; background: var(--blue); }
+.ready .top:not(.off-wall) .brand-mark-c { opacity: 0; }
+.ready .top:not(.off-wall) .brand-mark-w { opacity: 1; }
+.ready .top:not(.off-wall) .menu-btn { background: rgba(255, 255, 255, 0.16); }
+.ready .top:not(.off-wall) .menu-btn-i { background: var(--white); }
+.ready .top:not(.off-wall) .menu-btn-i i { background: var(--blue); }
+.ready .top:not(.off-wall) :focus-visible { outline-color: var(--white); }
+@media (min-width: 1180px) and (hover: hover) and (pointer: fine) { .ready .top:not(.off-wall) .nav-list a:hover { background: rgba(255, 255, 255, 0.14); } }
 /* once the page moves (or the menu opens) the bar turns solid navy over the
    wall, so the brand never sits on the giant letters */
-.js .top.is-scrolled:not(.off-wall)::before,
-html.menu-open .top:not(.off-wall)::before { opacity: 1; background: var(--blue); }
+.ready .top.is-scrolled:not(.off-wall)::before,
+html.menu-open .top:not(.off-wall)::before { opacity: 1; }
 
 /* ---------- the wall ---------- */
 .hero.wall {
@@ -1010,7 +1081,7 @@ html.menu-open .top:not(.off-wall)::before { opacity: 1; background: var(--blue)
   /* the greeting: two lines, "Rivera." fills the measure */
   --F: clamp(96px, calc((100vw - 2 * var(--gut)) / 2.22), 300px);
   --pt: clamp(6px, 2vw, 20px);
-  position: relative; isolation: isolate; overflow: clip;
+  position: relative; isolation: isolate; overflow: hidden; overflow: clip;
   display: grid; grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--pad) auto minmax(var(--stage-min, 250px), 1fr) auto;
   min-height: calc(100vh - var(--head) + var(--pad));
@@ -1021,6 +1092,9 @@ html.menu-open .top:not(.off-wall)::before { opacity: 1; background: var(--blue)
   background-blend-mode: soft-light, normal;
   color: var(--white);
 }
+/* The wall slides up under the header. Keyed off the inline .js on purpose:
+   it is safe without base.js (the header then sits, solid white, over the
+   empty --pad row) and setting it before first paint avoids a layout jump. */
 .js .hero.wall { --pad: var(--head); margin-top: calc(-1 * var(--head)); }
 
 .wall-head, .wall-stage, .wall-tab { grid-column: 1; }
@@ -1086,7 +1160,7 @@ html.menu-open .top:not(.off-wall)::before { opacity: 1; background: var(--blue)
 .wall .seal {
   position: absolute; z-index: 3; left: auto; right: var(--gut); top: calc(var(--pt) + 0.14 * var(--F));
   width: calc(0.5 * var(--F)); height: calc(0.5 * var(--F)); min-width: 0; min-height: 0; max-width: none; max-height: none;
-  font-size: max(10px, calc(0.068 * var(--F)));
+  font-size: max(11px, calc(0.068 * var(--F)));
 }
 .wall .seal span { max-width: 5.4em; line-height: 1.04; }
 .wall .seal b { font-size: calc(0.2 * var(--F)); }
@@ -1107,7 +1181,6 @@ html.menu-open .top:not(.off-wall)::before { opacity: 1; background: var(--blue)
   border-top-right-radius: clamp(44px, 13vw, 140px);
 }
 .wall-tab-in { width: 100%; max-width: var(--wrap); margin-inline: auto; padding: 20px var(--gut) 22px; }
-.wall-tab .hero-copy { margin: 0; }
 .wall-tab .hero-lede { max-width: 34rem; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.4; }
 .wall-tab .hero-cta { margin-top: 14px; }
 /* narrow phones: both calls to action stay on one line, above the fold */
@@ -1173,18 +1246,35 @@ html.menu-open .top:not(.off-wall)::before { opacity: 1; background: var(--blue)
   .wall-ph { --fe-l: 9%; --fe-r: 9%; }
 }
 
-/* ---------- load: the words rise from behind the group ---------- */
-.wall-intro .wall .hello-ln { opacity: 0; transform: translateY(1.25em); }
-.wall-intro .wall .seal { opacity: 0; transform: scale(1.7) rotate(-28deg); }
+/* ---------- load: the page translates itself, once ----------
+   v5 timeline (t = 0 is the first frame, base.js runs it):
+     0ms    "Hola," rises 0.45em, 600ms ease-out (opacity in 240ms)
+     110ms  "Rivera." rises 0.3em, 560ms ease-out (opacity in 200ms)
+     430ms  the 36 años seal: opacity + scale 1.12 → 1 at its −9°, 220ms
+     450ms  the umbrella tag fades in, 200ms
+     ~1570ms "Hola," rolls once to "Hello," (the flip) and stays.
+   The words still rise from behind the cut-out kids (z-order, not
+   motion, does that). Photo, white tab, lede, buttons and header
+   never move. base.js only ever adds .wall-intro inside a frame and
+   always removes both classes on a timer. Its line-2 delay and rise
+   (110 + 560ms) are mirrored there as RISE_DONE_MS. */
+.wall-intro .wall .hello-ln { opacity: 0; transform: translateY(0.45em); }
+.wall-intro .wall .hello-ln + .hello-ln { transform: translateY(0.3em); }
+.wall-intro .wall .seal { opacity: 0; transform: rotate(-9deg) scale(1.12); }
+.wall-intro .wall-pins .tag { opacity: 0; }
 .wall-go .wall .hello-ln {
   opacity: 1; transform: none;
-  transition: transform 1.2s cubic-bezier(0.2, 1.22, 0.36, 1) var(--d, 0s), opacity 0.4s linear var(--d, 0s);
+  transition: transform 600ms var(--ease-out), opacity 240ms linear;
 }
-.wall-go .wall .hello-ln + .hello-ln { --d: 0.14s; }
+.wall-go .wall .hello-ln + .hello-ln {
+  transform: none;
+  transition: transform 560ms var(--ease-out) 110ms, opacity var(--t-fast) linear 110ms;
+}
 .wall-go .wall .seal {
-  opacity: 1; transform: rotate(-9deg);
-  transition: transform 0.42s cubic-bezier(0.3, 1.5, 0.55, 1) 0.95s, opacity 0.12s linear 0.95s;
+  opacity: 1; transform: rotate(-9deg) scale(1);
+  transition: transform 220ms var(--ease-out) 430ms, opacity 220ms linear 430ms;
 }
+.wall-go .wall-pins .tag { opacity: 1; transition: opacity var(--t-fast) ease 450ms; }
 
 
 /* ============================================================
@@ -1260,8 +1350,8 @@ html.menu-open .top:not(.off-wall)::before { opacity: 1; background: var(--blue)
   /* the stamp leaves the greeting and goes on the wall, right of the umbrella */
   .wall .seal {
     top: calc(100% + clamp(4px, 1.4svh, 14px)); right: var(--gut);
-    width: clamp(64px, 18vw, 92px); height: clamp(64px, 18vw, 92px);
-    font-size: clamp(10px, 2.8vw, 13px);
+    width: clamp(68px, 18vw, 92px); height: clamp(68px, 18vw, 92px);
+    font-size: clamp(11px, 2.8vw, 13px);
   }
   .wall .seal b { font-size: clamp(25px, 7vw, 34px); }
   .wall .seal::before { inset: 4px; }
@@ -1277,8 +1367,8 @@ html.menu-open .top:not(.off-wall)::before { opacity: 1; background: var(--blue)
   .wall-tab .btn-hero { gap: 6px; padding: 0 12px 0 10px; font-size: 14px; font-stretch: 80%; }
   .wall-tab .btn-hero .ico { width: 20px; height: 20px; }
   .wall-tab .hero-cta .link { font-size: 14px; }
-  .js .menu-btn { padding: 0 6px; }
-  .js .menu-btn-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ready .menu-btn { padding: 0 6px; }
+  .ready .menu-btn-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
 
@@ -1299,9 +1389,8 @@ html.menu-open .top:not(.off-wall)::before { opacity: 1; background: var(--blue)
   /* Business + Speaking: text grows, links share one baseline */
   .course-s { grid-template-rows: auto 1fr auto; }
 
-  /* Instagram card: a tap must not leave it red */
-  .ig:hover { background: var(--blue); }
-  .ig:active { background: var(--red); }
+  /* v5: the Instagram card's tap patch is gone; hover is gated to fine
+     pointers now, and its press state lives in the V5 block */
 }
 
 /* ---------- tablets (720–1023px) ---------- */
@@ -1332,9 +1421,11 @@ html.menu-open .top:not(.off-wall)::before { opacity: 1; background: var(--blue)
   /* the course switch: while stuck it drops the status line and tightens;
      its bottom margin gives the same room back (status line + row gap +
      padding, plus the ladder's top margin it now collapses with), so the
-     page never jumps */
-  .lvf-now { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lvf.is-stuck { padding-block: 8px; margin-bottom: calc(14px * 1.3 + 6px + 4px + clamp(10px, 2vw, 24px)); }
+     page never jumps.
+     v5: the status line may wrap to two lines instead of an ellipsis;
+     base.js measures it as the switch sticks and passes it as --now-h
+     (one 14px line, 18.2px, when it can't). */
+  .lvf.is-stuck { padding-block: 8px; margin-bottom: calc(var(--now-h, 18.2px) + 6px + 4px + clamp(10px, 2vw, 24px)); }
   .lvf.is-stuck .lvf-now { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
   /* Sedes: both street plates run the full content width */
@@ -1352,17 +1443,11 @@ html.menu-open .top:not(.off-wall)::before { opacity: 1; background: var(--blue)
   .exam-ph .tag { display: none; }
   .exam-note { left: 132px; top: -46px; }
 
-  /* Por qué: one bubble photo, then the six points in one column */
-  .why-ph { width: 100%; margin: 0; }
-  .why-ph img { aspect-ratio: 4 / 3; border-radius: 30cqi 30cqi 30cqi 0; outline: 0; object-position: 50% 50%; }
+  /* Equipo: the bubble photo, then the three points in one column */
   .count { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 30px; }
   .count li { display: grid; grid-template-columns: 88px minmax(0, 1fr); column-gap: 12px; align-items: start; }
   .count-n { grid-row: 1 / span 2; font-size: 44px; }
   .count h3 { margin-top: 0; }
-
-  /* Testimonios: the photo ring sits below the heading, beside the gloss,
-     its outside on the text margin */
-  .voices-ph { width: 44%; margin: -6px 10px 0 auto; }
 
   /* Sedes and Contacto: compact vocabulary tags that stay inside their photos */
   .site-ph .tag-card, .contact-ph .tag-card { padding: 6px 10px 7px 9px; font-size: 12px; }
@@ -1383,15 +1468,13 @@ html.menu-open .top:not(.off-wall)::before { opacity: 1; background: var(--blue)
   /* Business + Speaking: the names stay inside their cards */
   .course-s { padding: 16px 12px 10px; }
   .course-s .c-name { font-size: 10vw; }
-  /* no room beside the gloss: the ring drops below it */
-  .voices-ph { margin-top: 22px; }
 }
 
 /* ---------- narrow phones (< 360px) ---------- */
 @media (max-width: 359.98px) {
   .course-s .c-text { font-size: 14px; overflow-wrap: break-word; }
 
-  /* Por qué: a slimmer number column leaves the text a better measure */
+  /* Equipo: a slimmer number column leaves the text a better measure */
   .count li { grid-template-columns: 76px minmax(0, 1fr); column-gap: 10px; }
   .count-n { font-size: 40px; }
 
@@ -1415,18 +1498,525 @@ html.menu-open .top:not(.off-wall)::before { opacity: 1; background: var(--blue)
 /* ---------- menu sheet on short screens ---------- */
 /* up to 820px tall: the same stacked entries, a little tighter */
 @media (max-width: 1023.98px) and (max-height: 820px) {
-  .js .nav { gap: 20px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
-  .js .nav-list a { padding: 10px 0 8px; }
-  .js .nav-gloss { margin-top: 2px; font-size: 16px; }
+  .ready .nav { gap: 20px; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .ready .nav-list a { padding: 10px 0 8px; }
+  .ready .nav-gloss { margin-top: 2px; font-size: 16px; }
 }
 /* up to 720px tall: all six entries and the WhatsApp button fit on one
    screen. Each gloss moves up beside its word, in one column like a
    dictionary's, so an entry is one line. If a screen is still too short,
    the sheet scrolls and the button stays pinned at the bottom. */
 @media (max-width: 1023.98px) and (max-height: 720px) {
-  .js .nav { --nav-fs: clamp(34px, 7svh, 44px); gap: 16px; padding-top: 4px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
-  .js .nav-list a { display: grid; grid-template-columns: calc(3.6 * var(--nav-fs)) minmax(0, 1fr); align-items: baseline; column-gap: 10px; padding: 9px 0 8px; }
-  .js .nav-list .flip { font-size: var(--nav-fs); }
-  .js .nav-gloss { margin-top: 0; font-size: 17px; }
+  .ready .nav { --nav-fs: clamp(34px, 7svh, 44px); gap: 16px; padding-top: 4px; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .ready .nav-list a { display: grid; grid-template-columns: calc(3.6 * var(--nav-fs)) minmax(0, 1fr); align-items: baseline; column-gap: 10px; padding: 9px 0 8px; }
+  .ready .nav-list .flip { font-size: var(--nav-fs); }
+  .ready .nav-gloss { margin-top: 0; font-size: 17px; }
   .nav-foot { position: sticky; bottom: 0; gap: 8px; padding-top: 8px; background: var(--blue); }
 }
+
+/* ===== Footer: the institute's round badge as the closing seal ===== */
+.foot-brand img.foot-badge {
+  width: clamp(112px, 11vw, 148px); height: auto; aspect-ratio: 1;
+  border-radius: 50%; margin-bottom: 6px;
+}
+
+
+/* ============================================================
+   V5 — rules new in the v5 base. Everything above is v4 with its
+   v5 edits made in place (look for "v5"). This block:
+     A  touch and press
+     H  the two new WhatsApp calls to action
+     F  once-on-enter motion: the teacher's pen
+   Only transform, opacity, clip-path, background-size and colours
+   animate here; every effect has its reduced-motion twin beside it.
+   ============================================================ */
+
+/* ---------- A · touch: no grey flash, no tap delay, no selecting a control's label ---------- */
+html { -webkit-tap-highlight-color: transparent; }
+a, button { touch-action: manipulation; }
+.btn, .wa-big, .dock, .plate, .lvf-btns button, .menu-btn, .c-link, .lvscale {
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+
+/* ---------- A · press: every control answers the finger at once ----------
+   scale(0.97), --t-press on --ease-out (each control's transition list
+   above already carries `transform`). The full-width dock darkens
+   instead of shrinking. On touch screens the bowl also mirrors while
+   pressed, the way it does under a mouse. base.js adds an empty
+   touchstart listener so iOS applies :active at all. */
+.btn:active, .wa-big:active, .plate:active, .lvf-btns button:active, .menu-btn:active,
+.c-link:active, .lvscale:active, .link:active, .ig:active, .nav-list a:active { transform: scale(0.97); }
+.ig:active { background: var(--red); }
+.dock:active { background: var(--red-ink); }
+.dock.on-red:active { background: var(--blue-ink); }
+@media (hover: none), (pointer: coarse) {
+  .btn:active, .lvf-btns button:active, .menu-btn:active { border-radius: 999px 6px 6px 999px; }
+  .wa-big:active { border-radius: 40px 40px 4px 40px; }
+}
+
+/* ---------- H · WhatsApp at the end of Niveles (follows the course switch) and of Exámenes ---------- */
+.levels-cta { margin-top: 22px; }
+.exams-cta { margin-top: clamp(40px, 5vw, 64px); }
+
+/* ---------- F · once on enter: the teacher's pen ----------
+   base.js sorts every [data-enter] element (and anything given to
+   BR.enter) once, as it starts:
+     · on screen or above it → .is-in straight away; nothing moves;
+     · below the fold        → .will-enter now, then .is-in once about
+       35% of it is in view (or a safety timer says so).
+   Start states only ever match `.ready .will-enter:not(.is-in)`: with
+   no script, or above the fold, nothing is hidden. Each plays once.
+   Reduced motion: every effect is a 200ms fade in place, all at once. */
+
+/* F1 · pen notes write left to right (clip-path, 700ms linear), then
+   their arrows draw (.pen-draw svg paths with pathLength="1": shaft 400ms
+   ease-out, arrowhead 120ms behind). Per note: --pen-d starts the
+   writing, --arrow-d the arrow. */
+.note, .contact-en { --pen-d: 0ms; --arrow-d: 560ms; }
+.lv-note { --pen-d: 300ms; --arrow-d: 860ms; }      /* once its bubble has landed */
+.exam-note { --pen-d: 920ms; --arrow-d: 1480ms; }   /* 500ms after the B2 stamp lands */
+.contact-en { --pen-d: 320ms; --arrow-d: 0ms; }     /* the arrow leaves ¿Empezamos? first, then the words */
+@media (prefers-reduced-motion: no-preference) {
+  .ready .will-enter .pen-draw path { stroke-dasharray: 1 2; }
+  .ready .will-enter:not(.is-in) .note-t { clip-path: inset(-1em calc(100% + 1em) -1em -1em); }
+  .ready .will-enter:not(.is-in) .pen-draw path { stroke-dashoffset: 1.05; }
+  .ready .will-enter.is-in .note-t { clip-path: inset(-1em); transition: clip-path 700ms linear var(--pen-d); }
+  .ready .will-enter.is-in .pen-draw path { stroke-dashoffset: 0; transition: stroke-dashoffset 400ms var(--ease-out) var(--arrow-d); }
+  .ready .will-enter.is-in .pen-draw path + path { transition-delay: calc(var(--arrow-d) + 120ms); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ready .will-enter:not(.is-in) .note-t, .ready .will-enter:not(.is-in) .pen-draw { opacity: 0; }
+  .ready .will-enter.is-in .note-t, .ready .will-enter.is-in .pen-draw { transition: opacity var(--t-fast) ease; }
+}
+
+/* F2 · the red underlines in the level sentences draw in, 450ms
+   ease-out, once the bubble has landed; the gaps shrink (110, 90ms) so
+   the pen speeds up, like the stamps, and never ticks like a metronome */
+.bubble em { --ul-d: 300ms; }
+.bubble em:nth-of-type(2) { --ul-d: 410ms; }
+.bubble em:nth-of-type(3) { --ul-d: 500ms; }
+@media (prefers-reduced-motion: no-preference) {
+  .ready .will-enter:not(.is-in) .bubble em { background-size: 0% 3px; }
+  .ready .will-enter.is-in .bubble em { transition: background-size 450ms var(--ease-out) var(--ul-d), --ul var(--t-ui) ease; }
+}
+/* (reduced motion: the line is simply there when its bubble fades in) */
+
+/* F3 · speech bubbles arrive like messages: from their tail corner,
+   scale 0.95 → 1 and fade, 300ms ease-out; the Spanish gloss follows
+   150ms later. One entrance per container: the row itself stays still. */
+.lv .bubble, .biz-bubble { transform-origin: 0 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .ready .will-enter:not(.is-in) .lv-say .bubble, .ready .will-enter:not(.is-in) .biz-bubble { opacity: 0; transform: scale(0.95); }
+  .ready .will-enter:not(.is-in) .lv-gloss, .ready .will-enter:not(.is-in) .biz-gloss { opacity: 0; transform: translateY(4px); }
+  .ready .will-enter.is-in .lv-say .bubble, .ready .will-enter.is-in .biz-bubble {
+    transition: background-color var(--t-ui) ease, color var(--t-ui) ease, transform var(--t-move) var(--ease-out), opacity var(--t-move) var(--ease-out);
+  }
+  .ready .will-enter.is-in .lv-gloss, .ready .will-enter.is-in .biz-gloss {
+    transition: opacity var(--t-fast) var(--ease-out) 150ms, transform var(--t-fast) var(--ease-out) 150ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ready .will-enter:not(.is-in) .lv-say .bubble, .ready .will-enter:not(.is-in) .biz-bubble,
+  .ready .will-enter:not(.is-in) .lv-gloss, .ready .will-enter:not(.is-in) .biz-gloss { opacity: 0; }
+  .ready .will-enter.is-in .lv-say .bubble, .ready .will-enter.is-in .biz-bubble { transition: background-color var(--t-ui) ease, color var(--t-ui) ease, opacity var(--t-fast) ease; }
+  .ready .will-enter.is-in .lv-gloss, .ready .will-enter.is-in .biz-gloss { transition: opacity var(--t-fast) ease; }
+}
+
+/* F4 · the Cambridge stamps land: scale 1.3 → 1 and a −14° twist that
+   unwinds, on the stamp curve, 420ms, 0 / 90 / 170ms apart. The
+   independent `scale` and `rotate` properties stack on top of each
+   stamp's own `transform: rotate(…)`, so its resting tilt survives
+   (where they aren't supported the stamps just fade). */
+.exam:nth-child(2) .exam-stamp { --st-d: 90ms; }
+.exam:nth-child(3) .exam-stamp { --st-d: 170ms; }
+@media (prefers-reduced-motion: no-preference) {
+  .ready .will-enter:not(.is-in) .exam-stamp { opacity: 0; scale: 1.3; rotate: -14deg; }
+  .ready .will-enter.is-in .exam-stamp {
+    scale: 1; rotate: 0deg;
+    transition: scale 420ms var(--stamp) var(--st-d, 0ms), rotate 420ms var(--stamp) var(--st-d, 0ms), opacity var(--t-fast) var(--ease-out) var(--st-d, 0ms);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ready .will-enter:not(.is-in) .exam-stamp { opacity: 0; }
+  .ready .will-enter.is-in .exam-stamp { transition: opacity var(--t-fast) ease; }
+}
+
+/* F5 · vocabulary tags pin on their photos: the pin (scale 0.6 → 1,
+   200ms), the card from its tail corner 120ms later (scale 0.9 → 1,
+   250ms), its Spanish line 80ms after that. Each tag is its own trigger. */
+.tag-card { transform-origin: 0 100%; }
+.tag--l .tag-card { transform-origin: 100% 100%; }
+.tag--bl .tag-card { transform-origin: 100% 0; }
+.tag--br .tag-card { transform-origin: 0 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ready .tag.will-enter:not(.is-in) .tag-pin { opacity: 0; transform: scale(0.6); }
+  .ready .tag.will-enter:not(.is-in) .tag-card { opacity: 0; transform: scale(0.9); }
+  .ready .tag.will-enter:not(.is-in) .tag-card span { opacity: 0; }
+  .ready .tag.will-enter.is-in .tag-pin { transition: opacity var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out); }
+  .ready .tag.will-enter.is-in .tag-card { transition: opacity var(--t-ui) var(--ease-out) 120ms, transform var(--t-ui) var(--ease-out) 120ms; }
+  .ready .tag.will-enter.is-in .tag-card span { transition: opacity var(--t-fast) var(--ease-out) 200ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ready .tag.will-enter:not(.is-in) { opacity: 0; }
+  .ready .tag.will-enter.is-in { transition: opacity var(--t-fast) ease; }
+}
+
+/* F6 · "deslizá" retires once the strip has been swiped (base.js adds
+   .is-done past 24px of scroll) */
+.strip-note { transition: opacity var(--t-fast) ease; }
+.strip-note.is-done { opacity: 0; }
+
+
+/* ============================================================
+   v5 · "La pregunta" — the page starts from the parent's question.
+   Variant rules only; everything else is ../base.css.
+     1  HERO      "¿Cuántos años tiene?": four age chips on the white tab
+     2  TU CURSO  Cursos + Niveles as one section: one card at a time on
+                  phones and tablets, the four in a row on desktop
+     3  COMPOSER  the phone WhatsApp bar shows the message it will send
+     4  PAGOS     "Consultar valores"
+   Inside each block: phones first, then tablet (≥720px), then desktop
+   (≥1024px).
+
+   State classes on <html>:
+     .ready  base.js (see the top of base.css)
+     .pq     pregunta.js, only on a .ready page, and taken off again if
+             its setup throws. Everything that needs pregunta.js keys off
+             `.ready.pq`; without it the page is the base's (no chips,
+             all four cards stacked, the base's labels).
+   Motion: opacity, filter (blur ≤ 2px, cross-fades only), transform and
+   colours, nothing else; each effect has its reduced-motion twin.
+   ============================================================ */
+
+
+/* ============================================================
+   1 · HERO — the question on the white tab
+   "La pared azul" itself is untouched; only the tab's contents change:
+   a two-line lede, the question, the chips, the two calls to action.
+   The spacing below is what lets all of that and the photo share the
+   first screen at 375×600 (Instagram's browser) and 375×635.
+   ============================================================ */
+
+/* the chips do nothing without pregunta.js, so they only exist with it */
+.pq-age { display: none; }
+.ready.pq .pq-age { display: block; }
+
+.pq-age-q { font-weight: 700; font-size: 16px; font-stretch: 92%; line-height: 1.25; }
+.pq-chips { display: flex; gap: 6px; max-width: 420px; margin-top: 6px; }
+
+/* a chip: a native radio laid invisibly over the B's bowl (the course
+   switch's shape), so taps, arrow keys and screen readers get a real
+   radio group */
+.pq-chip { position: relative; flex: 1 1 auto; display: flex; min-width: 0; }
+.pq-chip input {
+  position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0;
+  opacity: 0; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+  touch-action: manipulation;
+}
+.pq-chip > span {
+  flex: 1 1 auto; display: flex; align-items: center; justify-content: center;
+  min-height: 46px; padding: 0 12px;
+  border-radius: 6px 999px 999px 6px;
+  background: var(--white); color: var(--blue);
+  box-shadow: inset 0 0 0 2px var(--blue);
+  font-weight: 700; font-size: 16px; font-stretch: 92%; line-height: 1; white-space: nowrap;
+  user-select: none; -webkit-user-select: none;
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease, box-shadow var(--t-fast) ease, transform var(--t-press) var(--ease-out);
+}
+.pq-chip input:checked + span { background: var(--red); color: var(--white); box-shadow: inset 0 0 0 2px var(--red); }
+/* the radio is invisible, so its focus ring goes on the chip */
+.pq-chip input:focus-visible + span { outline: 3px solid var(--red); outline-offset: 3px; }
+.pq-chip:active > span { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .pq-chip:hover input:not(:checked) + span { background: var(--sky); }
+}
+
+/* Label swaps (the hero button and its link). Every label is in the page
+   and only the current one (.is-on) shows. With pregunta.js they share one
+   grid cell, so the control keeps the width of its longest label and a
+   change is a 200ms cross-fade with a 2px blur: nothing around it moves. */
+.pq-swap { white-space: nowrap; }
+.pq-swap > :not(.is-on) { display: none; }
+.ready.pq .pq-swap { display: inline-grid; justify-items: start; }
+.ready.pq .pq-swap > * {
+  display: block; grid-area: 1 / 1;
+  transition: opacity var(--t-fast) ease, filter var(--t-fast) ease, visibility 0s;
+}
+.ready.pq .pq-swap > :not(.is-on) {
+  visibility: hidden; opacity: 0; filter: blur(2px);
+  transition: opacity var(--t-fast) ease, filter var(--t-fast) ease, visibility 0s var(--t-fast);
+}
+@media (prefers-reduced-motion: reduce) {
+  /* reduced motion: the same fade, without the blur */
+  .ready.pq .pq-swap > *, .ready.pq .pq-swap > :not(.is-on) { filter: none; }
+}
+
+/* ---------- phones (< 720px) ---------- */
+@media (max-width: 719.98px) {
+  /* base: 16–22px above the buttons and 22–34px under them; the question
+     takes its room from there (all of it scales with the screen's height) */
+  .ready.pq .wall-tab-in { padding-bottom: clamp(18px, 3.4svh, 34px); }
+  .ready.pq .pq-age { margin-top: clamp(12px, 2svh, 18px); }
+  .ready.pq .wall-tab .hero-cta { margin-top: clamp(12px, 2svh, 18px); }
+}
+@media (max-width: 389.98px) {
+  /* "Ver mi curso" is longer than "Ver cursos": a slightly smaller gap
+     keeps the button and the link on one row */
+  .ready.pq .wall-tab .hero-cta { column-gap: 12px; }
+}
+@media (max-width: 359.98px) {
+  .ready.pq .wall-tab .hero-cta { column-gap: 10px; }
+  .pq-chips { gap: 5px; }
+  .pq-chip > span { padding: 0 8px; font-size: 15px; }
+}
+
+/* ---------- tablet (≥ 720px) ---------- */
+@media (min-width: 720px) {
+  /* the question and the chips share one line */
+  .ready.pq .pq-age { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 18px; }
+  .pq-chips { gap: 8px; max-width: none; margin-top: 0; }
+  .pq-chip { flex: 0 0 auto; }
+  .pq-chip > span { padding: 0 18px; }
+  .ready.pq .wall-tab .hero-cta { margin-top: 18px; }
+}
+@media (min-width: 720px) and (max-width: 1023.98px) {
+  /* the tab is ~40px taller: the greeting gives that room back
+     (base: 100svh - 640px) */
+  .ready.pq .hero.wall { --F: max(110px, min(calc((100vw - 2 * var(--gut)) / 2.22), calc((100svh - 680px) / 1.64))); }
+}
+
+/* ---------- desktop (≥ 1024px) ---------- */
+@media (min-width: 1024px) {
+  /* the full-width tab (screens narrower than 3:2): the lede at the left,
+     the question over the two calls to action at the right */
+  .ready.pq .wall-tab-in { grid-template-rows: auto auto; row-gap: 14px; }
+  .ready.pq .wall-tab .hero-lede { grid-column: 1; grid-row: 1 / span 2; }
+  .ready.pq .pq-age { grid-column: 2; grid-row: 1; margin-top: 0; }
+  .ready.pq .wall-tab .hero-cta { grid-column: 2; grid-row: 2; margin-top: 0; }
+  /* that tab is ~60px taller: the greeting and the photo's floor give it
+     back (base: 100svh - 470px and a 330px stage) */
+  .ready.pq .hero.wall {
+    --F: max(120px, min(calc((min(100vw, var(--wrap)) - 2 * var(--gut) - 170px) / 4.05), calc((100svh - 530px) / 0.82), 270px));
+    --stage-min: 270px;
+  }
+}
+@media (min-width: 1024px) and (min-aspect-ratio: 3 / 2) {
+  /* the tab beside the photo: lede, question and buttons stacked, as in
+     the base. It rides on the photo's row, so the greeting and the stage
+     keep the base's sizes. */
+  .ready.pq .hero.wall {
+    --F: max(120px, min(calc((min(100vw, var(--wrap)) - 2 * var(--gut) - 170px) / 4.05), calc((100svh - 470px) / 0.82), 270px));
+    --stage-min: 330px;
+  }
+  .ready.pq .pq-age, .ready.pq .wall-tab .hero-cta { margin-top: 20px; }
+}
+
+
+/* ============================================================
+   2 · TU CURSO — Cursos and Niveles as one section
+   White ground for the switch and the card, then the levels on their
+   pale-blue ground with the bowl corner (as Niveles had), down to the
+   section's end. The switch is base.js's, unchanged, except that a pick
+   no longer scrolls (pregunta.js): the card it picks is right below.
+   ============================================================ */
+.pq-course { position: relative; background: var(--white); }
+/* old links: #cursos lands on this section, #niveles on the ladder,
+   clear of the stuck switch */
+.pq-alias { position: absolute; top: 0; left: 0; width: 0; height: 0; }
+.pq-alias-lv { scroll-margin-top: 80px; }
+
+.pq-course .lvf-label { margin-top: clamp(28px, 5vw, 56px); }
+
+/* the switch now starts on white. Stuck, it is a white band under the
+   header from edge to edge (the spread shadow, clipped to its own height),
+   with the header's hairline under it. */
+.pq-zone .lvf { background: var(--white); }
+.pq-zone .lvf.is-stuck {
+  box-shadow: 0 0 0 100vmax var(--white), 0 2px 0 100vmax var(--blue-15);
+  clip-path: inset(0 -100vmax -2px);
+}
+
+/* the cards. Their top margin is the ladder's in the base: on phones
+   base.css gives the stuck switch exactly that much room back, so
+   nothing jumps as it sticks. */
+.pq-stage { display: grid; gap: 10px; margin-top: clamp(10px, 2vw, 24px); }
+html:not(.ready) .pq-stage { margin-top: clamp(32px, 6vw, 72px); }
+
+/* the levels' ground: full width, from here to the end of the section */
+.pq-lv { position: relative; isolation: isolate; margin-top: clamp(40px, 7vw, 88px); padding-top: clamp(30px, 5vw, 64px); }
+.pq-lv::before {
+  content: ""; position: absolute; z-index: -1;
+  top: 0; bottom: calc(-1 * var(--sec)); left: 50%; width: 100vw; margin-left: -50vw;
+  background: var(--sky); border-top-right-radius: var(--bowl);
+}
+.pq-lv-intro { max-width: 44ch; font-size: clamp(17px, 1.55vw, 21px); line-height: 1.42; }
+.pq-lv .ladder { margin-top: clamp(18px, 3vw, 36px); }
+
+/* Business and Speaking: two compact links, each a small speech bubble */
+.pq-more { display: grid; gap: 10px; margin-top: 22px; }
+.pq-more-a {
+  display: grid; gap: 6px; justify-items: start;
+  padding: 16px 20px 12px 18px;
+  background: var(--white); color: var(--blue); text-decoration: none;
+  border-radius: 24px 24px 24px 4px;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  transition: background-color var(--t-fast) ease, transform var(--t-press) var(--ease-out);
+}
+.pq-more-n { display: block; line-height: 0.9; }
+.pq-more-n b { font-weight: 800; font-stretch: 75%; font-size: 36px; letter-spacing: -0.015em; }
+.pq-more-n i { margin-left: 0.3em; font-family: var(--f-ipa); font-style: italic; font-size: 19px; color: var(--blue-70); }
+.pq-more-t { max-width: 40ch; font-size: 16px; line-height: 1.4; }
+.pq-more-go {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
+  font-weight: 700; font-size: 16px;
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; text-decoration-color: var(--red);
+}
+.pq-more-go .ico { width: 20px; height: 20px; color: var(--red); }
+.pq-more-a:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .pq-more-a:hover { background: var(--blue-15); }
+}
+
+/* ---------- phones and tablets (< 1024px) ---------- */
+@media (max-width: 1023.98px) {
+  /* one course at a time: the one the switch picked (.is-sel). While one
+     card replaces another, the leaving one (.is-out) lies over it and
+     fades out as the new one fades in (pregunta.js: 200ms, 2px blur). The
+     section takes the new card's height at once; nothing else moves. */
+  .ready.pq .pq-stage { position: relative; display: block; }
+  .ready.pq .pq-stage > .course { display: none; }
+  .ready.pq .pq-stage > .course.is-sel, .ready.pq .pq-stage > .course.is-out { display: grid; }
+  .ready.pq .pq-stage > .course.is-out { position: absolute; top: 0; right: 0; left: 0; z-index: 1; pointer-events: none; }
+}
+
+/* ---------- tablet (≥ 720px) ---------- */
+@media (min-width: 720px) {
+  .pq-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pq-more-a { padding: 22px 26px 16px 24px; }
+  .pq-more-n b { font-size: 44px; }
+}
+
+/* ---------- desktop (≥ 1024px) ---------- */
+@media (min-width: 1024px) {
+  /* the four in a row, each one column: photo, name, words, button. The
+     row's bottom padding is room for the selected card's bar. */
+  .pq-stage { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-bottom: 18px; }
+  .pq-stage > .course {
+    container-type: inline-size;   /* the English name is sized to its card */
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "ph" "head" "text" "foot";
+    grid-template-rows: auto auto 1fr auto;
+    padding: 24px 24px 26px;
+  }
+  .pq-stage .c-ph { width: min(64%, 168px); margin-top: 0; }
+  .pq-stage .c-ph .tag { display: none; }   /* no room for the card beside a photo this small */
+  .pq-stage .c-head { margin-top: 20px; }
+  .pq-stage .c-age { font-size: 20px; }
+  .pq-stage .c-name { font-size: 56px; font-size: min(32cqi, 104px); }
+  .pq-stage .c-text { margin-top: 10px; align-self: start; font-size: 16px; }
+  .pq-stage .c-foot { margin-top: 20px; }
+  .pq-stage .c-foot .btn { min-height: 46px; gap: 8px; padding: 0 18px 0 14px; font-size: 15px; }
+  .pq-stage .c-foot .btn .ico { width: 20px; height: 20px; }
+
+  /* the course on show: the logo's red bar under its card. A state, not a
+     hover: the switch above says the same. A click on any card picks it. */
+  .pq-stage > .course::after {
+    content: ""; position: absolute; right: 0; bottom: -18px; left: 0; height: 8px;
+    background: var(--red); opacity: 0; pointer-events: none;
+    transition: opacity var(--t-fast) ease;
+  }
+  .ready.pq .pq-stage > .course.is-sel::after { opacity: 1; }
+  .ready.pq .pq-stage > .course:not(.is-sel) { cursor: pointer; }
+  /* press: the bar answers at once, at half strength */
+  .ready.pq .pq-stage > .course:not(.is-sel):active::after { opacity: 0.5; transition-duration: 0s; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .ready.pq .pq-stage > .course:not(.is-sel):hover::after { opacity: 0.3; }
+}
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  /* four in a row is narrow here: a long button label may take two lines */
+  .pq-stage .c-foot .btn { white-space: normal; padding-block: 8px; line-height: 1.15; }
+}
+
+
+/* ============================================================
+   3 · THE COMPOSER — the phone WhatsApp bar as a message being written
+   A raised white bar (a soft shadow, no rule), a rounded field with the
+   draft (two lines at most) and a round red send button. The whole bar
+   is the link; base.js still decides when it shows (past the hero
+   button, until Contacto) and hides it on desktop. Pressed, the button
+   gives and the field darkens.
+   ============================================================ */
+@media (max-width: 1023.98px) { :root { --bar: 72px; } }   /* scroll-padding-bottom clears the taller bar */
+
+.dock.pq-dock {
+  align-items: flex-end; justify-content: flex-start; gap: 8px;
+  min-height: 60px;
+  padding: 8px max(10px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+  background: var(--white); color: var(--blue);
+  box-shadow: 0 -1px 0 rgba(0, 36, 125, 0.05), 0 -6px 24px rgba(0, 36, 125, 0.12);
+  font-weight: 500; font-size: 15px; font-stretch: 92%; line-height: 1.3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* parked further down than the base's bar, so the shadow can't peek
+     over the bottom of the screen while it is away */
+  .dock.pq-dock:not(.is-on) { transform: translateY(calc(100% + 36px)); }
+}
+.dock.pq-dock:active, .dock.pq-dock.on-red, .dock.pq-dock.on-red:active { background: var(--white); }
+.dock.pq-dock:focus-visible { outline-color: var(--red); outline-offset: -4px; }
+
+.pq-field {
+  flex: 1 1 auto; min-width: 0;
+  display: grid; align-items: center;
+  min-height: calc(2.6em + 16px);   /* always two lines' room: the bar keeps one height whatever the draft */
+  padding: 8px 14px;
+  border-radius: 22px;
+  background: var(--sky);
+  transition: background-color var(--t-fast) ease;
+}
+/* the two drafts share one cell: the text cross-fades (200ms, 2px blur);
+   the bar's name (aria-label) always holds the whole message */
+.pq-draft {
+  grid-area: 1 / 1;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  transition: opacity var(--t-fast) ease, filter var(--t-fast) ease, visibility 0s;
+}
+.pq-draft:not(.is-on) {
+  visibility: hidden; opacity: 0; filter: blur(2px);
+  transition: opacity var(--t-fast) ease, filter var(--t-fast) ease, visibility 0s var(--t-fast);
+}
+.pq-field.no-anim .pq-draft { transition: none; }   /* a change made while the bar is away */
+
+.pq-send {
+  flex: none; display: grid; place-items: center;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--red); color: var(--white);
+  transition: transform var(--t-press) var(--ease-out), background-color var(--t-fast) ease;
+}
+.pq-dock:active .pq-send { transform: scale(0.97); }
+.pq-dock:active .pq-field { background: var(--blue-15); }
+@media (hover: hover) and (pointer: fine) {
+  .pq-dock:hover .pq-send { background: var(--red-ink); }
+}
+
+/* short screens (Instagram's browser, small phones): while the course
+   switch is stuck under the header, the draft keeps to one line */
+@media (max-height: 619.98px) {
+  .pq-dock.is-tight .pq-field { min-height: 44px; }
+  .pq-dock.is-tight .pq-draft { -webkit-line-clamp: 1; }
+}
+/* tablets: every draft fits on one line */
+@media (min-width: 720px) {
+  .pq-field { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* reduced motion: the words simply change */
+  .pq-draft, .pq-draft:not(.is-on) { filter: none; transition: none; }
+}
+
+
+/* ============================================================
+   4 · PAGOS — "Consultar valores" (all three variants)
+   ============================================================ */
+.fees-cta { margin-top: 22px; }

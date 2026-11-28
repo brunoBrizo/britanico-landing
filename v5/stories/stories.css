@@ -1,0 +1,563 @@
+/* ============================================================
+   Instituto Británico de Rivera — landing v5 · prototype 2
+   "Como en Instagram": the page behaves like the app the parent
+   just left. Sheets rise from the bottom, stories tap through,
+   the controls sit under the thumb. The brand stays as it is:
+   flat blue, red and white, no glass.
+
+   Loads after ../base.css and only adds or overrides. Blocks:
+     1  SHEET        one component, used twice (menu, "¿Para quién es?")
+     2  THUMB BAR    Menú + WhatsApp at the bottom of the screen
+     3  SEGMENTS     the story-style progress lines
+     4  ADDITIONS    small things every width gets (Pagos)
+     P  PHONES AND TABLETS (< 1024px): header, room for the bar
+     H  PHONES (< 720px): hero "Las caras", Cursos row, Vida stories
+     T  TABLETS (720–1023px)
+     D  DESKTOP (≥ 1024px): the ask sheet as a centred modal
+   Every motion has its reduced-motion twin next to it.
+
+   State classes on <html>:
+     .st      added by stories.js once it has started (it needs base.js's
+              .ready and <dialog>); it is taken off again if setup throws.
+              Everything that would strand a control without stories.js
+              keys off it, so without it the page is the base page with
+              a plain WhatsApp bar.
+     .hdr-up  phones and tablets: the header has slid away (scrolling down).
+     .sheet-open  a sheet is open (fallback for html:has(dialog[open])).
+   ============================================================ */
+
+/* the hero photos sit in <picture> now; keep the base sizing rules on the <img> */
+.wall-ph picture, .story-ph picture { display: contents; }
+
+
+/* ============================================================
+   1 · SHEET
+   The <dialog> fills the screen; the scrim and the panel share its
+   one grid cell. Phones/tablets: the panel rises from the bottom on
+   the drawer curve (500ms in, 250ms out the same way) and its head
+   can be dragged down. Desktop: see D.
+   stories.js drives: .is-closing (animate out, then close()),
+   .is-dragging (no transitions; the panel's transform is written
+   inline each move), .is-settling (snap back), .is-entering (the
+   start state where @starting-style is not supported).
+   ============================================================ */
+dialog.sheet {
+  position: fixed; inset: 0;
+  width: auto; height: auto; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0;
+  background: none; color: var(--blue);
+  overflow: hidden; overscroll-behavior: contain;
+}
+dialog.sheet::backdrop { background: transparent; }   /* the scrim below does the dimming, so a drag can fade it */
+dialog.sheet[open] { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+
+.sheet-scrim {
+  grid-area: 1 / 1;
+  background: rgba(0, 27, 94, 0.5);   /* --blue-ink at half strength: flat, no blur */
+  touch-action: none;                 /* nothing behind it scrolls */
+}
+.sheet-panel {
+  grid-area: 1 / 1; align-self: end;
+  position: relative;
+  display: flex; flex-direction: column;
+  width: 100%; min-height: 0;
+  max-height: 88vh; max-height: 88dvh;
+  --sheet-bg: var(--white);
+  background: var(--sheet-bg); color: var(--blue);
+  border-radius: 28px 28px 0 0;
+  overscroll-behavior: contain;
+  /* pulled up past its resting place (rubber band), the sheet shows more of
+     itself below, never a gap onto the page. A shadow, not a pseudo-element:
+     a box below the panel made the dialog scrollable, and focusing into it
+     scrolled the whole sheet up by half a screen. */
+  box-shadow: 0 50vh 0 0 var(--sheet-bg);
+}
+.sheet--blue .sheet-panel { --sheet-bg: var(--blue); color: var(--white); }
+.sheet--blue :focus-visible { outline-color: var(--white); }
+
+/* the head is the handle: grip, title and close button. touch-action: none
+   hands its vertical drags to stories.js; the list below scrolls natively */
+.sheet-head {
+  position: relative; flex: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 18px var(--gut) 6px;
+  touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.sheet-grip {
+  position: absolute; top: 7px; left: 50%;
+  width: 40px; height: 5px; margin-left: -20px; border-radius: 3px;
+  background: var(--blue-15);
+}
+.sheet--blue .sheet-grip { background: rgba(255, 255, 255, 0.32); }
+.sheet-t { font-weight: 800; font-stretch: 85%; font-size: 18px; line-height: 1.1; }
+.sheet-t--big { font-stretch: 78%; font-size: clamp(30px, 8.4vw, 38px); line-height: 0.95; letter-spacing: -0.01em; }
+
+/* close: a 44px target around a 34px disc */
+.sheet-x {
+  position: relative; flex: none;
+  display: grid; place-items: center;
+  width: 44px; height: 44px; margin-right: -5px;
+  border-radius: 50%;
+  transition: transform var(--t-press) var(--ease-out);
+}
+.sheet-x::before {
+  content: ""; grid-area: 1 / 1;
+  width: 34px; height: 34px; border-radius: 50%;
+  background: var(--sky);
+  transition: background-color var(--t-fast) ease;
+}
+.sheet--blue .sheet-x::before { background: rgba(255, 255, 255, 0.16); }
+.sheet-x svg { grid-area: 1 / 1; position: relative; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.sheet-x:active { transform: scale(0.95); }
+@media (hover: hover) and (pointer: fine) {
+  .sheet-x:hover::before { background: var(--blue-15); }
+  .sheet--blue .sheet-x:hover::before { background: rgba(255, 255, 255, 0.26); }
+}
+
+.sheet-body {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 4px var(--gut) 10px;
+}
+.sheet-foot {
+  flex: none;
+  display: grid; gap: 4px;
+  padding: 12px var(--gut) calc(14px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------- motion: in from the bottom, out the same way ---------- */
+.sheet[open] .sheet-panel { transform: none; transition: transform 500ms var(--ease-drawer); }
+.sheet[open] .sheet-scrim { opacity: 1; transition: opacity 500ms var(--ease-drawer); }
+@starting-style {
+  .sheet[open] .sheet-panel { transform: translateY(100%); }
+  .sheet[open] .sheet-scrim { opacity: 0; }
+}
+.sheet.is-entering .sheet-panel { transform: translateY(100%); transition: none; }
+.sheet.is-entering .sheet-scrim { opacity: 0; transition: none; }
+.sheet.is-closing .sheet-panel { transform: translateY(100%); transition: transform 250ms var(--ease-drawer); }
+.sheet.is-closing .sheet-scrim { opacity: 0; transition: opacity 250ms var(--ease-drawer); }
+.sheet.is-settling .sheet-panel { transition: transform 250ms var(--ease-drawer); }
+.sheet.is-settling .sheet-scrim { transition: opacity 250ms var(--ease-drawer); }
+.sheet.is-dragging .sheet-panel, .sheet.is-dragging .sheet-scrim { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  /* the sheet fades in place; a drag still follows the finger, and a
+     dismissed sheet fades from where the finger left it */
+  .sheet[open] .sheet-panel { opacity: 1; transition: opacity var(--t-fast) ease; }
+  .sheet[open] .sheet-scrim { transition: opacity var(--t-fast) ease; }
+  @starting-style { .sheet[open] .sheet-panel { transform: none; opacity: 0; } }
+  .sheet.is-entering .sheet-panel { transform: none; opacity: 0; }
+  .sheet.is-closing .sheet-panel { transform: none; opacity: 0; transition: opacity var(--t-fast) ease; }
+  .sheet.is-closing .sheet-scrim { transition: opacity var(--t-fast) ease; }
+  .sheet.is-settling .sheet-panel { transition: transform var(--t-fast) var(--ease-out); }
+}
+
+/* the page behind holds still. Locked on <body>, as base.css does for its
+   menu, so <body> never becomes a scroll box (which would unstick the header) */
+html:has(dialog[open]) { scrollbar-gutter: stable; }
+html:has(dialog[open]) body { overflow: hidden; }
+/* separate rules: a browser without :has() would drop a shared selector list */
+html.sheet-open { scrollbar-gutter: stable; }
+html.sheet-open body { overflow: hidden; }
+
+/* ---------- the menu sheet: the base menu's bilingual entries ----------
+   One line per entry, the gloss in a dictionary column, so all six and
+   the WhatsApp button fit in 88dvh on a 375×600 screen */
+.sh-nav a {
+  display: grid; grid-template-columns: 3.7em minmax(0, 1fr); align-items: baseline; column-gap: 10px;
+  padding: 9px 0 8px;
+  font-size: clamp(34px, 10.5vw, 52px);
+  font-size: clamp(34px, min(10.5vw, 6.2dvh), 52px);
+  text-decoration: none;
+  transform-origin: 0 50%;
+  transition: transform var(--t-press) var(--ease-out);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.sh-nav li + li a { border-top: 2px solid rgba(255, 255, 255, 0.16); }
+.sh-w { font-weight: 800; font-stretch: 75%; line-height: 0.84; letter-spacing: -0.02em; white-space: nowrap; }
+.sh-g { font-family: var(--f-ipa); font-style: italic; font-size: 17px; line-height: 1.2; color: var(--blue-20); }
+.sh-nav a:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .sh-nav a:hover .sh-g { color: var(--white); } }
+
+.sh-foot { gap: 6px; }
+.sh-foot .btn { justify-content: center; background: var(--white); color: var(--blue); }
+.sh-foot .ico { color: var(--red); }
+.sh-foot p { font-size: 15px; line-height: 1.4; }
+.sh-foot p a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; text-underline-offset: 0.25em; transition: transform var(--t-press) var(--ease-out); }
+.sh-foot p a:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .sh-foot .btn:hover { background: var(--sky); } }
+
+/* ---------- the ask sheet: "¿Para quién es?" ----------
+   Real radios, visually replaced by the row they sit in (the input stays
+   in the accessibility tree and takes the keyboard focus) */
+.ask { display: grid; align-content: start; gap: 18px; }
+.ask-group { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ask-l { margin-bottom: 8px; padding: 0; font-weight: 700; font-size: 16px; line-height: 1.3; }
+.ask-l span { font-weight: 500; color: var(--blue-70); }
+
+.opt, .chip { position: relative; display: block; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.opt input, .chip input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.opt-in {
+  display: flex; align-items: center; gap: 14px;
+  min-height: 52px; padding: 10px 18px 10px 14px;
+  border-radius: 6px 26px 26px 6px;
+  background: var(--sky);
+  font-weight: 600; font-size: 16px; line-height: 1.25;
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease, transform var(--t-press) var(--ease-out);
+}
+.opt-r {
+  flex: none; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--white); box-shadow: inset 0 0 0 2px var(--blue);
+  transition: background-color var(--t-fast) ease, box-shadow var(--t-fast) ease;
+}
+.opt-c { font-weight: 500; color: var(--blue-70); transition: color var(--t-fast) ease; }
+.opt input:checked + .opt-in { background: var(--blue); color: var(--white); }
+.opt input:checked + .opt-in .opt-r { background: var(--red); box-shadow: inset 0 0 0 5px var(--white); }
+.opt input:checked + .opt-in .opt-c { color: var(--blue-20); }
+
+.chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.chip span {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 52px; padding: 6px 8px;
+  border-radius: 6px 26px 26px 6px;
+  background: var(--sky); text-align: center;
+  font-weight: 600; font-size: 15px; line-height: 1.2;
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease, transform var(--t-press) var(--ease-out);
+}
+.chip input:checked + span { background: var(--blue); color: var(--white); }
+
+.opt input:focus-visible + .opt-in, .chip input:focus-visible + span { outline: 3px solid var(--red); outline-offset: 2px; }
+.opt:active .opt-in, .chip:active span { transform: scale(0.98); }
+@media (hover: hover) and (pointer: fine) {
+  .opt:hover input:not(:checked) + .opt-in, .chip:hover input:not(:checked) + span { background: var(--blue-15); }
+}
+
+.ask-go { justify-content: center; }
+.ask-skip { justify-self: center; }
+
+
+/* ============================================================
+   2 · THUMB BAR — phones and tablets
+   Two slots at the bottom edge: Menú (60×60) and WhatsApp (the rest).
+   The WhatsApp slot always keeps its room, so nothing moves when it
+   comes and goes: it is revealed from the Menú side with clip-path
+   (300ms ease-out in, 200ms out). The white ring keeps both readable
+   over blue and red grounds and over photos.
+   ============================================================ */
+.thumb { display: none; }
+@media (max-width: 1023.98px) {
+  .thumb {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    display: flex; gap: 8px;
+    padding: 0 max(10px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+    pointer-events: none;   /* the gaps let taps through to the page */
+  }
+  .thumb > * { pointer-events: auto; }
+
+  .thumb-menu { display: none; }   /* useless without stories.js */
+  .st .thumb-menu {
+    flex: none; display: grid; place-content: center; justify-items: center; gap: 6px;
+    width: 60px; height: 60px;
+    border-radius: 6px 30px 30px 6px;
+    background: var(--blue); color: var(--white);
+    box-shadow: 0 0 0 3px var(--white);
+    font-weight: 700; font-size: 12px; line-height: 1; font-stretch: 92%;
+    transition: transform var(--t-press) var(--ease-out), background-color var(--t-fast) ease;
+  }
+  .thumb-menu-i { display: grid; gap: 5px; }
+  .thumb-menu-i i { display: block; width: 22px; height: 2.5px; border-radius: 2px; background: currentColor; }
+
+  .thumb-wa {
+    flex: 1 1 auto; min-width: 0;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    height: 60px; padding: 0 20px 0 16px;
+    border-radius: 6px 30px 30px 6px;
+    background: var(--red); color: var(--white);
+    box-shadow: 0 0 0 3px var(--white);
+    font-weight: 700; font-size: 17px; font-stretch: 92%; white-space: nowrap; text-decoration: none;
+    transition: transform var(--t-press) var(--ease-out), background-color var(--t-fast) ease;
+  }
+  .thumb-wa .ico { width: 24px; height: 24px; }
+  .thumb-menu, .thumb-wa { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  /* the ring sits inside, as on the base dock (clip-path would cut one outside) */
+  .thumb-wa:focus-visible, .thumb-menu:focus-visible { outline-color: var(--white); outline-offset: -6px; }
+
+  /* collapsed: clipped down to nothing at its left edge (the ring included,
+     hence the -4px insets), hidden from touch and from screen readers */
+  .st .thumb-wa {
+    opacity: 0; visibility: hidden;
+    clip-path: inset(-4px calc(100% + 4px) -4px -4px round 9px 33px 33px 9px);
+    transition: clip-path var(--t-fast) var(--ease-out), opacity var(--t-fast) var(--ease-out), visibility 0s var(--t-fast),
+                transform var(--t-press) var(--ease-out), background-color var(--t-fast) ease;
+  }
+  .st .thumb.is-on .thumb-wa {
+    opacity: 1; visibility: visible;
+    clip-path: inset(-4px round 9px 33px 33px 9px);
+    transition: clip-path var(--t-move) var(--ease-out), opacity var(--t-fast) var(--ease-out), visibility 0s,
+                transform var(--t-press) var(--ease-out), background-color var(--t-fast) ease;
+  }
+
+  .st .thumb-menu:active { transform: scale(0.95); }
+  .thumb-wa:active { transform: scale(0.98); background: var(--red-ink); }
+}
+/* narrow phones: the label keeps to one line beside the Menú; under 360px
+   "por WhatsApp" is left to the icon (screen readers still hear it) */
+@media (max-width: 389.98px) {
+  .thumb-wa { padding: 0 16px 0 14px; font-size: 16px; }
+  .sh-foot .btn { padding: 0 18px 0 14px; font-size: 16px; }
+}
+@media (max-width: 359.98px) {
+  .thumb-wa-x { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 1023.98px) and (hover: hover) and (pointer: fine) {
+  .st .thumb-menu:hover { background: var(--blue-ink); }
+  .thumb-wa:hover { background: var(--red-ink); }
+}
+@media (max-width: 1023.98px) and (prefers-reduced-motion: reduce) {
+  /* the WhatsApp slot fades in place */
+  .st .thumb-wa, .st .thumb.is-on .thumb-wa { clip-path: none; }
+  .st .thumb-wa { transition: opacity var(--t-fast) ease, visibility 0s var(--t-fast), transform var(--t-press) var(--ease-out), background-color var(--t-fast) ease; }
+  .st .thumb.is-on .thumb-wa { transition: opacity var(--t-fast) ease, visibility 0s, transform var(--t-press) var(--ease-out), background-color var(--t-fast) ease; }
+}
+
+
+/* ============================================================
+   3 · SEGMENTS — story-style progress lines (phones only, filled by
+   stories.js; decorative, so aria-hidden and gone without it)
+   ============================================================ */
+.segs { display: none; }
+@media (max-width: 719.98px) {
+  .st .segs { display: flex; gap: 4px; }
+  .segs i { flex: 1 1 0; height: 4px; border-radius: 2px; background: var(--blue-15); transition: background-color var(--t-fast) ease; }
+  .segs i.on { background: var(--blue); }
+}
+
+
+/* ============================================================
+   4 · ADDITIONS — every width
+   ============================================================ */
+.fees-cta { margin-top: 22px; }
+.ev-wa { display: none; }   /* the WhatsApp story is a phone thing; wider screens keep the Instagram card */
+[data-goto]:focus { outline: none; }   /* a section that took focus after a jump from the menu */
+
+
+/* ============================================================
+   P · PHONES AND TABLETS (< 1024px)
+   ============================================================ */
+@media (max-width: 1023.98px) {
+  /* the bottom bar takes the room the base dock had (and a little more) */
+  html { scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+
+  /* header: the logo only. The Menú lives in the thumb bar. */
+  .st .menu-btn, .st .nav { display: none; }
+
+  /* header hides while scrolling down, comes back on the way up
+     (200ms out, 300ms back, ease-out); stories.js never hides it near
+     the top or while a sheet is open. -4px takes its hairline along. */
+  .st .top { transition: color var(--swap), box-shadow var(--swap), transform var(--t-move) var(--ease-out); }
+  .st.hdr-up .top { transform: translateY(calc(-100% - 4px)); transition: color var(--swap), box-shadow var(--swap), transform var(--t-fast) var(--ease-out); }
+  /* the course switch sticks under the header, or at the very top once the
+     header has gone; stories.js slides it between the two (FLIP) */
+  .st.hdr-up .lvf { top: 0; }
+
+  /* the hero's buttons and the footer's last line stay clear of the bar:
+     60px slot + 10px edge + 10px air (the Menú sits alone on the white tab
+     while the hero's own WhatsApp button is on screen) */
+  .hero.wall .wall-tab-in { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  .foot-base { padding-bottom: calc(98px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 1023.98px) and (prefers-reduced-motion: reduce) {
+  /* the header fades instead of sliding */
+  .st .top { transition: color var(--swap), box-shadow var(--swap), opacity var(--t-fast) ease, visibility 0s; }
+  .st.hdr-up .top { transform: none; opacity: 0; visibility: hidden; transition: color var(--swap), box-shadow var(--swap), opacity var(--t-fast) ease, visibility 0s var(--t-fast); }
+}
+
+
+/* ============================================================
+   H · PHONES (< 720px)
+   ============================================================ */
+.story { display: none; }
+
+@media (max-width: 719.98px) {
+
+  /* ---------- hero "Las caras" ----------
+     The corridor photo fills the first screen like a story. Back to front:
+     photo + phone-box tag (.story) · the blue fade · "Hello, Rivera."
+     and the seal · the white tab with the lede and both buttons.
+     The base wall's layers (masks, cut-out, grain) are not drawn here. */
+  .hero.wall {
+    /* one line across the screen, as base.css's short-phone mode */
+    --F: min(calc((100vw - 2 * var(--gut)) / 4.24), 104px);
+    --stage-min: 120px;
+    background: var(--blue);
+  }
+  .hero.wall::after { display: none; }
+  .wall-stage { display: none; }
+  .wall .hello-ln { display: inline-block; }
+  /* the seal under the greeting, at the right, on the blue wall of the corridor */
+  .wall .seal {
+    top: calc(100% + clamp(4px, 1.4svh, 12px)); right: var(--gut); left: auto;
+    width: clamp(68px, 18vw, 92px); height: clamp(68px, 18vw, 92px);
+    font-size: clamp(11px, 2.8vw, 13px);
+  }
+  .wall .seal b { font-size: clamp(25px, 7vw, 34px); }
+  .wall .seal::before { inset: 4px; }
+
+  .story {
+    display: block; position: absolute; inset: 0; z-index: 0;
+    overflow: hidden; pointer-events: none;
+    container-type: size;
+  }
+  /* Fallback geometry: a plain cover crop, no tag (it couldn't be pinned) */
+  .story-ph { position: absolute; inset: 0; }
+  .story-ph img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 62% 35%; background: var(--blue); }
+  .story .tag { display: none; }
+  /* With container units the photo gets its own 3:4 box, sized to cover the
+     hero, so the tag can be pinned in the photo's own coordinates.
+     · Height: the hero's, but never more than 1.85× its width, so on tall
+       screens the crop at the sides stays under ~28%: the red phone box
+       (18–29% across) and the girl at the front right (82–99%) both stay.
+     · Across: 62% of the overflow goes left, which centres the group.
+     · Top-anchored; only screens wider than 3:4 (landscape) crop the top,
+       keeping the faces (38–60% down) in view. */
+  @supports (width: 1cqh) {
+    .story-ph {
+      --pw: max(100cqw, min(100cqh, 185cqw) * 0.75);
+      --ph: calc(var(--pw) * 4 / 3);
+      inset: auto;
+      left: calc((100cqw - var(--pw)) * 0.62);
+      top: min(0px, (100cqh - var(--ph)) * 0.35);
+      width: var(--pw); height: var(--ph);
+    }
+    .story .tag { display: block; }
+  }
+  .story .tag-card { padding: 6px 11px 7px 9px; font-size: 12px; }
+  .story .tag-card b { font-size: 14px; }
+  .story .tag-pin { left: -6px; top: -6px; width: 12px; height: 12px; box-shadow: 0 0 0 2.5px var(--white); }
+  /* the tag arrives with the base intro, like the umbrella tag on the wall */
+  .wall-intro .story .tag { opacity: 0; }
+  .wall-go .story .tag { opacity: 1; transition: opacity var(--t-fast) ease 450ms; }
+
+  /* The blue fade carries the header, the greeting and the seal. Solid down
+     to just under "Hello, Rivera." (--hold), then eased out over --fade
+     along a smoothstep (9 stops, slope 0 at both ends: no band where the
+     solid part stops or where it reaches the photo). */
+  .story::after {
+    --hold: calc(var(--pad) + var(--pt) + 0.82 * var(--F) + 10px);
+    --fade: clamp(96px, 16vh, 150px);
+    content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: 1;
+    height: calc(var(--hold) + var(--fade));
+    background: linear-gradient(to bottom,
+      rgba(0, 36, 125, 1) 0,
+      rgba(0, 36, 125, 1) var(--hold),
+      rgba(0, 36, 125, 0.957) calc(var(--hold) + 0.125 * var(--fade)),
+      rgba(0, 36, 125, 0.844) calc(var(--hold) + 0.25 * var(--fade)),
+      rgba(0, 36, 125, 0.684) calc(var(--hold) + 0.375 * var(--fade)),
+      rgba(0, 36, 125, 0.5) calc(var(--hold) + 0.5 * var(--fade)),
+      rgba(0, 36, 125, 0.316) calc(var(--hold) + 0.625 * var(--fade)),
+      rgba(0, 36, 125, 0.156) calc(var(--hold) + 0.75 * var(--fade)),
+      rgba(0, 36, 125, 0.043) calc(var(--hold) + 0.875 * var(--fade)),
+      rgba(0, 36, 125, 0) 100%);
+  }
+
+  /* ---------- Cursos: the four cards in one swipeable row ----------
+     86vw cards with a peek of the next one; native scroll, so momentum
+     and the end bounce come free. Sizes inside a card follow the card
+     (container units), with vw fallbacks. */
+  .c-row {
+    display: flex; gap: 10px;
+    margin-inline: calc(-1 * var(--gut)); padding: 0 var(--gut) 4px;
+    overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scroll-padding-inline: var(--gut);
+    scrollbar-width: none;
+  }
+  .c-row::-webkit-scrollbar { display: none; }
+  .c-row > .course {
+    flex: 0 0 min(86vw, 460px); min-width: 0;   /* the cap only matters on phablets */
+    grid-template-rows: auto 1fr auto;   /* the buttons line up along the row */
+    scroll-snap-align: start; scroll-snap-stop: always;
+    container-type: inline-size;
+  }
+  .c-row .c-ph { width: 27vw; width: 31cqi; }
+  .c-row .c-name { font-size: 18vw; font-size: 21cqi; }
+  .c-row .c-text { align-self: start; }
+
+  /* ---------- Vida: stories ----------
+     Each event is a 4:5 card on pale blue: the photo in its bubble (or
+     circle) at the top, month and name at the bottom. The Instagram card
+     gives way to a WhatsApp card at the end. */
+  .v-segs { margin: 0 var(--gut) 12px; }
+  .strip-list { gap: 10px; }
+  .ev {
+    /* 86vw on phones; capped on phablets and held in landscape, so a 4:5
+       card never outgrows the screen */
+    flex: 0 0 min(86vw, 460px); width: min(86vw, 460px);
+    flex-basis: min(86vw, 460px, 64svh); width: min(86vw, 460px, 64svh);
+    aspect-ratio: 4 / 5;
+    display: flex; flex-direction: column;
+    padding: 18px 18px 20px;
+    background: var(--sky);
+    border-radius: 28px 28px 28px 6px;
+    scroll-snap-stop: always;
+    container-type: inline-size;   /* type sizes follow the card */
+  }
+  .ev-ph { flex: none; }
+  .ev-mo { margin-top: auto; padding-top: 14px; }
+  .ev-en { font-size: clamp(32px, 9.4vw, 44px); font-size: clamp(26px, 11cqi, 44px); }
+  .ev-ig { display: none; }
+  .ev-wa {
+    display: flex; justify-content: space-between; gap: 24px;
+    padding: 26px 22px 22px;
+    background: var(--blue); color: var(--white);
+  }
+  .ev-wa-t { font-weight: 800; font-stretch: 75%; font-size: clamp(46px, 14vw, 68px); font-size: clamp(34px, 16cqi, 68px); line-height: 0.88; letter-spacing: -0.02em; }
+  .ev-wa-t span { display: block; color: var(--pink); }   /* the red pen, on blue */
+  .ev-wa .btn { justify-content: center; }
+  .ev-wa .ico { color: var(--red); }
+  .ev-wa :focus-visible { outline-color: var(--white); }
+}
+
+
+/* ============================================================
+   T · TABLETS (720–1023px): the bar and the sheets keep a phone's width
+   ============================================================ */
+@media (min-width: 720px) and (max-width: 1023.98px) {
+  .thumb { max-width: 560px; margin-inline: auto; }
+  .sheet-panel { justify-self: center; width: min(100%, 640px); }
+}
+@media (min-width: 720px) {
+  .c-row { display: contents; }   /* the base grid places the four cards */
+}
+
+
+/* ============================================================
+   D · DESKTOP (≥ 1024px)
+   Base header and nav; the menu sheet is never opened here. The ask
+   sheet is a centred modal: scale 0.96 + opacity, 250ms in, 200ms out,
+   no drag.
+   ============================================================ */
+@media (min-width: 1024px) {
+  .sheet-panel {
+    align-self: center; justify-self: center;
+    width: min(480px, calc(100% - 48px));
+    max-height: min(88dvh, 760px);
+    border-radius: 28px;
+    box-shadow: none;
+  }
+  .sheet-grip { display: none; }
+  .sheet-head { padding-top: 22px; touch-action: auto; }
+  .sheet-foot { padding-bottom: 22px; }
+
+  .sheet[open] .sheet-panel { transform: none; opacity: 1; transition: transform var(--t-ui) var(--ease-out), opacity var(--t-ui) var(--ease-out); }
+  .sheet[open] .sheet-scrim { transition: opacity var(--t-ui) var(--ease-out); }
+  @starting-style { .sheet[open] .sheet-panel { transform: scale(0.96); opacity: 0; } }
+  .sheet.is-entering .sheet-panel { transform: scale(0.96); opacity: 0; }
+  .sheet.is-closing .sheet-panel { transform: scale(0.96); opacity: 0; transition: transform var(--t-fast) var(--ease-out), opacity var(--t-fast) var(--ease-out); }
+  .sheet.is-closing .sheet-scrim { transition: opacity var(--t-fast) var(--ease-out); }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .sheet[open] .sheet-panel { transition: opacity var(--t-fast) ease; }
+  @starting-style { .sheet[open] .sheet-panel { transform: none; opacity: 0; } }
+  .sheet.is-entering .sheet-panel, .sheet.is-closing .sheet-panel { transform: none; }
+  .sheet.is-closing .sheet-panel { transition: opacity var(--t-fast) ease; }
+}

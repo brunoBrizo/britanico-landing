@@ -1,0 +1,353 @@
+/* ============================================================
+   v5 · "La pregunta" — the page starts from the parent's question.
+   Variant rules only; everything else is ../base.css.
+     1  HERO      "¿Cuántos años tiene?": four age chips on the white tab
+     2  TU CURSO  Cursos + Niveles as one section: one card at a time on
+                  phones and tablets, the four in a row on desktop
+     3  COMPOSER  the phone WhatsApp bar shows the message it will send
+     4  PAGOS     "Consultar valores"
+   Inside each block: phones first, then tablet (≥720px), then desktop
+   (≥1024px).
+
+   State classes on <html>:
+     .ready  base.js (see the top of base.css)
+     .pq     pregunta.js, only on a .ready page, and taken off again if
+             its setup throws. Everything that needs pregunta.js keys off
+             `.ready.pq`; without it the page is the base's (no chips,
+             all four cards stacked, the base's labels).
+   Motion: opacity, filter (blur ≤ 2px, cross-fades only), transform and
+   colours, nothing else; each effect has its reduced-motion twin.
+   ============================================================ */
+
+
+/* ============================================================
+   1 · HERO — the question on the white tab
+   "La pared azul" itself is untouched; only the tab's contents change:
+   a two-line lede, the question, the chips, the two calls to action.
+   The spacing below is what lets all of that and the photo share the
+   first screen at 375×600 (Instagram's browser) and 375×635.
+   ============================================================ */
+
+/* the chips do nothing without pregunta.js, so they only exist with it */
+.pq-age { display: none; }
+.ready.pq .pq-age { display: block; }
+
+.pq-age-q { font-weight: 700; font-size: 16px; font-stretch: 92%; line-height: 1.25; }
+.pq-chips { display: flex; gap: 6px; max-width: 420px; margin-top: 6px; }
+
+/* a chip: a native radio laid invisibly over the B's bowl (the course
+   switch's shape), so taps, arrow keys and screen readers get a real
+   radio group */
+.pq-chip { position: relative; flex: 1 1 auto; display: flex; min-width: 0; }
+.pq-chip input {
+  position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0;
+  opacity: 0; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+  touch-action: manipulation;
+}
+.pq-chip > span {
+  flex: 1 1 auto; display: flex; align-items: center; justify-content: center;
+  min-height: 46px; padding: 0 12px;
+  border-radius: 6px 999px 999px 6px;
+  background: var(--white); color: var(--blue);
+  box-shadow: inset 0 0 0 2px var(--blue);
+  font-weight: 700; font-size: 16px; font-stretch: 92%; line-height: 1; white-space: nowrap;
+  user-select: none; -webkit-user-select: none;
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease, box-shadow var(--t-fast) ease, transform var(--t-press) var(--ease-out);
+}
+.pq-chip input:checked + span { background: var(--red); color: var(--white); box-shadow: inset 0 0 0 2px var(--red); }
+/* the radio is invisible, so its focus ring goes on the chip */
+.pq-chip input:focus-visible + span { outline: 3px solid var(--red); outline-offset: 3px; }
+.pq-chip:active > span { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .pq-chip:hover input:not(:checked) + span { background: var(--sky); }
+}
+
+/* Label swaps (the hero button and its link). Every label is in the page
+   and only the current one (.is-on) shows. With pregunta.js they share one
+   grid cell, so the control keeps the width of its longest label and a
+   change is a 200ms cross-fade with a 2px blur: nothing around it moves. */
+.pq-swap { white-space: nowrap; }
+.pq-swap > :not(.is-on) { display: none; }
+.ready.pq .pq-swap { display: inline-grid; justify-items: start; }
+.ready.pq .pq-swap > * {
+  display: block; grid-area: 1 / 1;
+  transition: opacity var(--t-fast) ease, filter var(--t-fast) ease, visibility 0s;
+}
+.ready.pq .pq-swap > :not(.is-on) {
+  visibility: hidden; opacity: 0; filter: blur(2px);
+  transition: opacity var(--t-fast) ease, filter var(--t-fast) ease, visibility 0s var(--t-fast);
+}
+@media (prefers-reduced-motion: reduce) {
+  /* reduced motion: the same fade, without the blur */
+  .ready.pq .pq-swap > *, .ready.pq .pq-swap > :not(.is-on) { filter: none; }
+}
+
+/* ---------- phones (< 720px) ---------- */
+@media (max-width: 719.98px) {
+  /* base: 16–22px above the buttons and 22–34px under them; the question
+     takes its room from there (all of it scales with the screen's height) */
+  .ready.pq .wall-tab-in { padding-bottom: clamp(18px, 3.4svh, 34px); }
+  .ready.pq .pq-age { margin-top: clamp(12px, 2svh, 18px); }
+  .ready.pq .wall-tab .hero-cta { margin-top: clamp(12px, 2svh, 18px); }
+}
+@media (max-width: 389.98px) {
+  /* "Ver mi curso" is longer than "Ver cursos": a slightly smaller gap
+     keeps the button and the link on one row */
+  .ready.pq .wall-tab .hero-cta { column-gap: 12px; }
+}
+@media (max-width: 359.98px) {
+  .ready.pq .wall-tab .hero-cta { column-gap: 10px; }
+  .pq-chips { gap: 5px; }
+  .pq-chip > span { padding: 0 8px; font-size: 15px; }
+}
+
+/* ---------- tablet (≥ 720px) ---------- */
+@media (min-width: 720px) {
+  /* the question and the chips share one line */
+  .ready.pq .pq-age { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 18px; }
+  .pq-chips { gap: 8px; max-width: none; margin-top: 0; }
+  .pq-chip { flex: 0 0 auto; }
+  .pq-chip > span { padding: 0 18px; }
+  .ready.pq .wall-tab .hero-cta { margin-top: 18px; }
+}
+@media (min-width: 720px) and (max-width: 1023.98px) {
+  /* the tab is ~40px taller: the greeting gives that room back
+     (base: 100svh - 640px) */
+  .ready.pq .hero.wall { --F: max(110px, min(calc((100vw - 2 * var(--gut)) / 2.22), calc((100svh - 680px) / 1.64))); }
+}
+
+/* ---------- desktop (≥ 1024px) ---------- */
+@media (min-width: 1024px) {
+  /* the full-width tab (screens narrower than 3:2): the lede at the left,
+     the question over the two calls to action at the right */
+  .ready.pq .wall-tab-in { grid-template-rows: auto auto; row-gap: 14px; }
+  .ready.pq .wall-tab .hero-lede { grid-column: 1; grid-row: 1 / span 2; }
+  .ready.pq .pq-age { grid-column: 2; grid-row: 1; margin-top: 0; }
+  .ready.pq .wall-tab .hero-cta { grid-column: 2; grid-row: 2; margin-top: 0; }
+  /* that tab is ~60px taller: the greeting and the photo's floor give it
+     back (base: 100svh - 470px and a 330px stage) */
+  .ready.pq .hero.wall {
+    --F: max(120px, min(calc((min(100vw, var(--wrap)) - 2 * var(--gut) - 170px) / 4.05), calc((100svh - 530px) / 0.82), 270px));
+    --stage-min: 270px;
+  }
+}
+@media (min-width: 1024px) and (min-aspect-ratio: 3 / 2) {
+  /* the tab beside the photo: lede, question and buttons stacked, as in
+     the base. It rides on the photo's row, so the greeting and the stage
+     keep the base's sizes. */
+  .ready.pq .hero.wall {
+    --F: max(120px, min(calc((min(100vw, var(--wrap)) - 2 * var(--gut) - 170px) / 4.05), calc((100svh - 470px) / 0.82), 270px));
+    --stage-min: 330px;
+  }
+  .ready.pq .pq-age, .ready.pq .wall-tab .hero-cta { margin-top: 20px; }
+}
+
+
+/* ============================================================
+   2 · TU CURSO — Cursos and Niveles as one section
+   White ground for the switch and the card, then the levels on their
+   pale-blue ground with the bowl corner (as Niveles had), down to the
+   section's end. The switch is base.js's, unchanged, except that a pick
+   no longer scrolls (pregunta.js): the card it picks is right below.
+   ============================================================ */
+.pq-course { position: relative; background: var(--white); }
+/* old links: #cursos lands on this section, #niveles on the ladder,
+   clear of the stuck switch */
+.pq-alias { position: absolute; top: 0; left: 0; width: 0; height: 0; }
+.pq-alias-lv { scroll-margin-top: 80px; }
+
+.pq-course .lvf-label { margin-top: clamp(28px, 5vw, 56px); }
+
+/* the switch now starts on white. Stuck, it is a white band under the
+   header from edge to edge (the spread shadow, clipped to its own height),
+   with the header's hairline under it. */
+.pq-zone .lvf { background: var(--white); }
+.pq-zone .lvf.is-stuck {
+  box-shadow: 0 0 0 100vmax var(--white), 0 2px 0 100vmax var(--blue-15);
+  clip-path: inset(0 -100vmax -2px);
+}
+
+/* the cards. Their top margin is the ladder's in the base: on phones
+   base.css gives the stuck switch exactly that much room back, so
+   nothing jumps as it sticks. */
+.pq-stage { display: grid; gap: 10px; margin-top: clamp(10px, 2vw, 24px); }
+html:not(.ready) .pq-stage { margin-top: clamp(32px, 6vw, 72px); }
+
+/* the levels' ground: full width, from here to the end of the section */
+.pq-lv { position: relative; isolation: isolate; margin-top: clamp(40px, 7vw, 88px); padding-top: clamp(30px, 5vw, 64px); }
+.pq-lv::before {
+  content: ""; position: absolute; z-index: -1;
+  top: 0; bottom: calc(-1 * var(--sec)); left: 50%; width: 100vw; margin-left: -50vw;
+  background: var(--sky); border-top-right-radius: var(--bowl);
+}
+.pq-lv-intro { max-width: 44ch; font-size: clamp(17px, 1.55vw, 21px); line-height: 1.42; }
+.pq-lv .ladder { margin-top: clamp(18px, 3vw, 36px); }
+
+/* Business and Speaking: two compact links, each a small speech bubble */
+.pq-more { display: grid; gap: 10px; margin-top: 22px; }
+.pq-more-a {
+  display: grid; gap: 6px; justify-items: start;
+  padding: 16px 20px 12px 18px;
+  background: var(--white); color: var(--blue); text-decoration: none;
+  border-radius: 24px 24px 24px 4px;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  transition: background-color var(--t-fast) ease, transform var(--t-press) var(--ease-out);
+}
+.pq-more-n { display: block; line-height: 0.9; }
+.pq-more-n b { font-weight: 800; font-stretch: 75%; font-size: 36px; letter-spacing: -0.015em; }
+.pq-more-n i { margin-left: 0.3em; font-family: var(--f-ipa); font-style: italic; font-size: 19px; color: var(--blue-70); }
+.pq-more-t { max-width: 40ch; font-size: 16px; line-height: 1.4; }
+.pq-more-go {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
+  font-weight: 700; font-size: 16px;
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; text-decoration-color: var(--red);
+}
+.pq-more-go .ico { width: 20px; height: 20px; color: var(--red); }
+.pq-more-a:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .pq-more-a:hover { background: var(--blue-15); }
+}
+
+/* ---------- phones and tablets (< 1024px) ---------- */
+@media (max-width: 1023.98px) {
+  /* one course at a time: the one the switch picked (.is-sel). While one
+     card replaces another, the leaving one (.is-out) lies over it and
+     fades out as the new one fades in (pregunta.js: 200ms, 2px blur). The
+     section takes the new card's height at once; nothing else moves. */
+  .ready.pq .pq-stage { position: relative; display: block; }
+  .ready.pq .pq-stage > .course { display: none; }
+  .ready.pq .pq-stage > .course.is-sel, .ready.pq .pq-stage > .course.is-out { display: grid; }
+  .ready.pq .pq-stage > .course.is-out { position: absolute; top: 0; right: 0; left: 0; z-index: 1; pointer-events: none; }
+}
+
+/* ---------- tablet (≥ 720px) ---------- */
+@media (min-width: 720px) {
+  .pq-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pq-more-a { padding: 22px 26px 16px 24px; }
+  .pq-more-n b { font-size: 44px; }
+}
+
+/* ---------- desktop (≥ 1024px) ---------- */
+@media (min-width: 1024px) {
+  /* the four in a row, each one column: photo, name, words, button. The
+     row's bottom padding is room for the selected card's bar. */
+  .pq-stage { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-bottom: 18px; }
+  .pq-stage > .course {
+    container-type: inline-size;   /* the English name is sized to its card */
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "ph" "head" "text" "foot";
+    grid-template-rows: auto auto 1fr auto;
+    padding: 24px 24px 26px;
+  }
+  .pq-stage .c-ph { width: min(64%, 168px); margin-top: 0; }
+  .pq-stage .c-ph .tag { display: none; }   /* no room for the card beside a photo this small */
+  .pq-stage .c-head { margin-top: 20px; }
+  .pq-stage .c-age { font-size: 20px; }
+  .pq-stage .c-name { font-size: 56px; font-size: min(32cqi, 104px); }
+  .pq-stage .c-text { margin-top: 10px; align-self: start; font-size: 16px; }
+  .pq-stage .c-foot { margin-top: 20px; }
+  .pq-stage .c-foot .btn { min-height: 46px; gap: 8px; padding: 0 18px 0 14px; font-size: 15px; }
+  .pq-stage .c-foot .btn .ico { width: 20px; height: 20px; }
+
+  /* the course on show: the logo's red bar under its card. A state, not a
+     hover: the switch above says the same. A click on any card picks it. */
+  .pq-stage > .course::after {
+    content: ""; position: absolute; right: 0; bottom: -18px; left: 0; height: 8px;
+    background: var(--red); opacity: 0; pointer-events: none;
+    transition: opacity var(--t-fast) ease;
+  }
+  .ready.pq .pq-stage > .course.is-sel::after { opacity: 1; }
+  .ready.pq .pq-stage > .course:not(.is-sel) { cursor: pointer; }
+  /* press: the bar answers at once, at half strength */
+  .ready.pq .pq-stage > .course:not(.is-sel):active::after { opacity: 0.5; transition-duration: 0s; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .ready.pq .pq-stage > .course:not(.is-sel):hover::after { opacity: 0.3; }
+}
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  /* four in a row is narrow here: a long button label may take two lines */
+  .pq-stage .c-foot .btn { white-space: normal; padding-block: 8px; line-height: 1.15; }
+}
+
+
+/* ============================================================
+   3 · THE COMPOSER — the phone WhatsApp bar as a message being written
+   A raised white bar (a soft shadow, no rule), a rounded field with the
+   draft (two lines at most) and a round red send button. The whole bar
+   is the link; base.js still decides when it shows (past the hero
+   button, until Contacto) and hides it on desktop. Pressed, the button
+   gives and the field darkens.
+   ============================================================ */
+@media (max-width: 1023.98px) { :root { --bar: 72px; } }   /* scroll-padding-bottom clears the taller bar */
+
+.dock.pq-dock {
+  align-items: flex-end; justify-content: flex-start; gap: 8px;
+  min-height: 60px;
+  padding: 8px max(10px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+  background: var(--white); color: var(--blue);
+  box-shadow: 0 -1px 0 rgba(0, 36, 125, 0.05), 0 -6px 24px rgba(0, 36, 125, 0.12);
+  font-weight: 500; font-size: 15px; font-stretch: 92%; line-height: 1.3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* parked further down than the base's bar, so the shadow can't peek
+     over the bottom of the screen while it is away */
+  .dock.pq-dock:not(.is-on) { transform: translateY(calc(100% + 36px)); }
+}
+.dock.pq-dock:active, .dock.pq-dock.on-red, .dock.pq-dock.on-red:active { background: var(--white); }
+.dock.pq-dock:focus-visible { outline-color: var(--red); outline-offset: -4px; }
+
+.pq-field {
+  flex: 1 1 auto; min-width: 0;
+  display: grid; align-items: center;
+  min-height: calc(2.6em + 16px);   /* always two lines' room: the bar keeps one height whatever the draft */
+  padding: 8px 14px;
+  border-radius: 22px;
+  background: var(--sky);
+  transition: background-color var(--t-fast) ease;
+}
+/* the two drafts share one cell: the text cross-fades (200ms, 2px blur);
+   the bar's name (aria-label) always holds the whole message */
+.pq-draft {
+  grid-area: 1 / 1;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  transition: opacity var(--t-fast) ease, filter var(--t-fast) ease, visibility 0s;
+}
+.pq-draft:not(.is-on) {
+  visibility: hidden; opacity: 0; filter: blur(2px);
+  transition: opacity var(--t-fast) ease, filter var(--t-fast) ease, visibility 0s var(--t-fast);
+}
+.pq-field.no-anim .pq-draft { transition: none; }   /* a change made while the bar is away */
+
+.pq-send {
+  flex: none; display: grid; place-items: center;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--red); color: var(--white);
+  transition: transform var(--t-press) var(--ease-out), background-color var(--t-fast) ease;
+}
+.pq-dock:active .pq-send { transform: scale(0.97); }
+.pq-dock:active .pq-field { background: var(--blue-15); }
+@media (hover: hover) and (pointer: fine) {
+  .pq-dock:hover .pq-send { background: var(--red-ink); }
+}
+
+/* short screens (Instagram's browser, small phones): while the course
+   switch is stuck under the header, the draft keeps to one line */
+@media (max-height: 619.98px) {
+  .pq-dock.is-tight .pq-field { min-height: 44px; }
+  .pq-dock.is-tight .pq-draft { -webkit-line-clamp: 1; }
+}
+/* tablets: every draft fits on one line */
+@media (min-width: 720px) {
+  .pq-field { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* reduced motion: the words simply change */
+  .pq-draft, .pq-draft:not(.is-on) { filter: none; transition: none; }
+}
+
+
+/* ============================================================
+   4 · PAGOS — "Consultar valores" (all three variants)
+   ============================================================ */
+.fees-cta { margin-top: 22px; }

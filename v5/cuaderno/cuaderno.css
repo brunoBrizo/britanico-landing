@@ -1,0 +1,468 @@
+/* ============================================================
+   Instituto Británico de Rivera — v5 prototype 3 · "El cuaderno"
+   The page is a corrected exercise book. The pale-blue pages are
+   ruled paper, red is the teacher's pen and it writes, the words on
+   the photos can be heard, and the seven-step level ladder is the
+   spine of the page (Cursos and Niveles are one section, #curso).
+
+   Loaded after ../base.css: variant rules only. States that need
+   cuaderno.js key off html.nb, which cuaderno.js adds itself, and
+   only while base.js is running (html.ready). If either script
+   fails, the page is what the base shows without JavaScript.
+
+   ------------------------------------------------------------
+   MOTION LEDGER — every motion on the page, base + this variant
+   trigger · purpose · duration · easing (RM = reduced motion)
+   ------------------------------------------------------------
+   BASE, unchanged
+    1 load, once · "Hola, / Rivera." rise into place · explanation
+      · 600ms, 560ms +110ms · --ease-out (opacity linear) · RM: none
+    2 load, once · the "36 años" seal lands, scale 1.12→1 · delight
+      · 220ms +430ms · --ease-out · RM: none
+    3 load, once · the umbrella tag fades in · spatial · 200ms +450ms
+      · ease · RM: none
+    4 load, once · "Hola," rolls to "Hello," letter by letter
+      · explanation · 720ms + 34ms a letter · --roll · RM: 200ms fade
+    5 scroll, desktop only · hero photo and words part (parallax)
+      · spatial · scroll-linked · none · RM: off
+    6 scroll · header turns from see-through to white, hairline
+      · state · 250ms · ease
+    7 tap menu · sheet opens / closes · spatial · 200ms + 300ms /
+      150ms · --ease-out, --ease-drawer · RM: fade only
+    8 tap menu · the two bars cross into an X · state · 200ms
+      · --ease-in-out · RM: no turn
+    9 mouse over a nav link · Spanish rolls to English · feedback
+      · 240ms + 30ms a letter · --ease-out · RM: fade
+   10 headword enters, once (tap replays) · Spanish → English →
+      Spanish · explanation · 720ms + 34ms a letter, 1400ms hold
+      · --roll · RM: 200ms fades
+   11 press any button, link, plate · scale 0.97 · feedback · 160ms
+      · --ease-out (kept under RM)
+   12 mouse over a button · the bowl mirrors, colour · feedback
+      · 240ms / 200ms · --ease-out / ease
+   13 course picked · level bubbles and their underlines recolour,
+      "En Kids…" highlight · state · 250ms / 200ms · ease
+   14 level row enters, once · its bubble arrives from the tail
+      (0.95→1), gloss follows · spatial · 300ms, 200ms +150ms
+      · --ease-out · RM: fades
+   15 level row enters, once · red underlines draw · explanation
+      · 450ms +300/420/540ms · --ease-out · RM: drawn
+   16 note enters, once · pen writes, arrow draws · explanation
+      · 700ms linear, 400ms · --ease-out · RM: fades
+   17 Cambridge stamps enter, once · they land · delight · 420ms
+      at 0/90/170ms · --stamp · RM: fades
+   18 vocabulary tag enters, once · pin, then card, then gloss
+      · spatial · 200ms, 250ms +120ms, 200ms +200ms · --ease-out
+      · RM: fade
+   19 strip swiped · "deslizá" retires · state · 200ms · ease
+   20 hero button scrolls away / Contacto arrives · the WhatsApp
+      button shows or hides (base dock logic; here the round
+      button, opacity only, the base dock's RM twin) · state
+      · 200ms · ease
+   Removed by this variant: the course pills and the red bar that
+   slid along the ladder (now the brackets, 23), and the dock bar's
+   slide (now 20, a fade).
+
+   THIS VARIANT — the only new motions
+   21 headword underline · draws once, when the word has rolled back
+      to Spanish (or as it enters, if it doesn't roll) · delight
+      · 450ms +80ms · --ease-out · RM: drawn, still
+   22 tap a word on a photo · a ring leaves the pin (scale 1→2.4,
+      opacity .6→0) and the card is pressed and let go (0.95)
+      · feedback · ring 500ms, card 100ms in / 200ms out
+      · --ease-out · RM: the ring fades in place (300ms), the press
+      stays. Pin :active 0.86 · feedback · 160ms
+      Hint: once per page view, 2.5s after the hero has settled, the
+      hero pin sends one ring; any scroll or touch cancels it for
+      good · explanation · 500ms · --ease-out · RM: fade in place
+   23 tap a bracket · its red ink redraws along the bracket, the old
+      ink fades · state · 300ms --ease-in-out / 150ms --ease-out
+      · RM: ink fades 150ms. Label colour 200ms ease (state), label
+      :active 0.9 (feedback, 160ms). Card above the ladder: the new
+      one fades in over the old · state · 200ms · --ease-out
+      (opacity only, the same under RM)
+   24 Sedes photo enters, once · it opens from the painted door,
+      clip-path circle 8%→140% · delight · 600ms · --ease-in-out;
+      then the door tag pins (as 18, from +520ms), then "Pasá."
+      writes (as 16, from +1000ms) · RM: 200ms fades
+   ============================================================ */
+
+
+/* ============================================================
+   1 · PAPER — the pale-blue pages are ruled exercise-book paper
+   ============================================================ */
+.paper {
+  /* the body's line (17px × 1.5) rounded to a whole pixel, so every
+     rule lands crisp instead of every other one going soft */
+  --rule: 26px;
+  --ruling: rgba(0, 36, 125, 0.085);
+  position: relative;
+  isolation: isolate;   /* the margin line (::before, z-index -1) sits on the paper, under the words */
+  background-color: var(--sky);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--rule) - 1px), var(--ruling) calc(var(--rule) - 1px) var(--rule));
+}
+
+
+/* ============================================================
+   2 · HEADWORD UNDERLINE — the teacher underlines the page's word
+   The svg sits just under the word's line box, inside the room the
+   base already leaves for the roll (the gloss starts 0.13em + 4px
+   lower). preserveAspectRatio="none" stretches the path to the word;
+   the stroke's thickness follows the headword's size. For words that
+   roll, cuaderno.js sets --ul-w to the Spanish word's width (the
+   flip's box is as wide as the longer of its two words).
+   ============================================================ */
+.hw { position: relative; display: inline-block; }
+.hw-ul {
+  position: absolute; left: -0.02em; top: calc(100% - 0.06em);
+  width: var(--ul-w, 100%); height: 0.13em;
+  overflow: visible; pointer-events: none;
+  fill: none; stroke: var(--red); stroke-width: 2.8; stroke-linecap: round;
+}
+.on-dark .hw-ul { stroke: var(--pink); }   /* the red pen, on blue */
+.hw-ul path { stroke-dasharray: 1 2; }
+@media (prefers-reduced-motion: no-preference) {
+  /* .ul-wait only ever goes on a headword below the fold at start-up */
+  .nb .hw.ul-wait .hw-ul path { stroke-dashoffset: 1.05; }
+  .nb .hw.ul-wait.ul-go .hw-ul path { stroke-dashoffset: 0; transition: stroke-dashoffset 450ms var(--ease-out) 80ms; }
+}
+
+
+/* ============================================================
+   3 · WORDS YOU CAN HEAR — every vocabulary tag is a button
+   cuaderno.js swaps each pin for a <button> and adds .can-say. The
+   visible pin keeps its size; ::after gives it a 44px target, ::before
+   is the ring that leaves it. The card answers taps too.
+   ============================================================ */
+.tag.can-say .tag-pin {
+  padding: 0; border: 0; cursor: pointer;
+  transition: transform var(--t-press) var(--ease-out);
+}
+.tag.can-say .tag-pin::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+}
+.tag.can-say .tag-pin::before {
+  content: ""; position: absolute; inset: -3px;   /* starts at the pin's white ring */
+  border: 2px solid var(--red); border-radius: 50%;
+  opacity: 0; pointer-events: none;
+}
+/* the ring, one shot: .rip-set parks it on the pin, .rip-go sends it out */
+.tag.can-say .tag-pin.rip-set::before { opacity: 0.6; transform: none; transition: none; }
+.tag.can-say .tag-pin.rip-go::before {
+  opacity: 0; transform: scale(2.4);
+  transition: transform 500ms var(--ease-out), opacity 500ms var(--ease-out);
+}
+.tag.can-say .tag-pin:active { transform: scale(0.86); }
+.tag.can-say .tag-pin:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--red), 0 0 0 8px var(--white);
+}
+.tag.can-say .tag-card {
+  cursor: pointer;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+/* the little speaker after the English word (added by cuaderno.js) */
+.tag-spk {
+  display: inline-block; width: 0.8em; height: 0.8em;
+  margin-left: 0.32em; vertical-align: -0.08em;
+  color: var(--red);
+}
+/* the hero's photo layers ignore the pointer; its tag must not */
+.wall-pins .tag.can-say .tag-pin, .wall-pins .tag.can-say .tag-card { pointer-events: auto; }
+/* a tag waiting to pin is not tappable yet */
+.ready .tag.will-enter:not(.is-in), .ready .site-ph.will-enter:not(.is-in) .tag { pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* the ring fades where it is instead of travelling out */
+  .tag.can-say .tag-pin.rip-set::before, .tag.can-say .tag-pin.rip-go::before { transform: scale(1.6); }
+  .tag.can-say .tag-pin.rip-go::before { transition: opacity 300ms ease; }
+}
+
+
+/* ============================================================
+   4 · #curso — one page: the course card, then the ladder with a
+   pen bracket per course beside it
+   ============================================================ */
+.alias { display: block; height: 0; }   /* #cursos and #niveles land on the page's top */
+
+#curso {
+  --lane: 24px;      /* one bracket lane; Kids and Cambridge share one (their levels never meet) */
+  --rail-gap: 8px;
+}
+
+/* ---- the course card, right above the ladder ---- */
+.cstage { display: grid; gap: 10px; margin-top: clamp(28px, 5vw, 56px); }
+#curso .c-adults { background: var(--white); }   /* the base's pale blue would vanish on the paper */
+.c-range {
+  display: inline-flex; align-items: center; gap: 10px; margin-top: 12px;
+  font-weight: 700; font-size: 15px; line-height: 1;
+}
+
+/* With the script: the four cards share one cell (so the ladder never
+   moves when the course changes) and only the picked one shows. The
+   new card fades in on top while the old one stays put underneath,
+   then the old one goes: no see-through moment between two grounds. */
+.nb .cstage { gap: 0; }
+.nb .cstage > .course { grid-area: 1 / 1; }
+.nb .cstage > .course:not(.is-shown) {
+  opacity: 0; visibility: hidden;
+  transition: opacity 0s var(--t-fast), visibility 0s var(--t-fast);
+}
+.nb .cstage > .course.is-shown { z-index: 1; transition: opacity var(--t-fast) var(--ease-out); }
+
+/* ---- the brackets (only with the script: they are its controls) ---- */
+.rail-hint, .rail { display: none; }
+.nb .rail-hint { display: block; margin-top: clamp(26px, 4vw, 40px); font-weight: 700; font-size: 16px; }
+
+#curso .ladder { padding-left: 0; }   /* the base's red bar is gone */
+.nb #curso .ladder { padding-left: calc(3 * var(--lane) + var(--rail-gap)); }
+.nb .rail {
+  /* read by cuaderno.js: where the stroke runs in its lane, the ticks'
+     length, and how far inside the first and last level it stops */
+  --br-x: 3; --br-tick: 7; --br-inset: 14;
+  display: block; position: absolute; left: 0; top: 0; bottom: 0;
+  width: calc(3 * var(--lane));
+}
+.br {
+  position: absolute; top: 0; left: calc(var(--n, 0) * var(--lane));
+  /* flex, not block: browsers centre a button's content in a tall
+     button, which would park the label mid-bracket and leave its
+     sticky no room to ride */
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start;
+  width: var(--lane); padding: 0 0 12px;   /* the label stops short of the bottom tick */
+  color: var(--blue); text-align: left;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.br[hidden] { display: none; }
+/* outermost the longest; Kids and Cambridge share the middle lane */
+.br[data-course="adults"] { --n: 0; }
+.br[data-course="kids"], .br[data-course="cambridge"] { --n: 1; }
+.br[data-course="teens"] { --n: 2; }
+
+.br-svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.br-svg path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.br-line { stroke: var(--blue); stroke-width: 1.5; opacity: 0.5; transition: opacity var(--t-fast) ease; }
+/* the picked bracket: thick red ink drawn over the thin blue line.
+   Picked, it draws from the top tick down; dropped, it fades and only
+   then (unseen) rewinds, ready for the next time. */
+.br-ink {
+  stroke: var(--red); stroke-width: 3.5;
+  stroke-dasharray: 1 2; stroke-dashoffset: 1.05; opacity: 0;
+  transition: opacity 150ms var(--ease-out), stroke-dashoffset 0s 150ms;
+}
+.br[aria-pressed="true"] .br-ink {
+  stroke-dashoffset: 0; opacity: 1;
+  transition: stroke-dashoffset var(--t-move) var(--ease-in-out);
+}
+
+/* The label rides down with you: it sticks under the header for as long
+   as its bracket is on screen, so every lane in view is always named. */
+.br-t {
+  position: sticky; top: calc(var(--head) + 10px);
+  display: block; height: 5em; margin-top: 14px;   /* 5em: room for "Cambridge" turned on its side */
+  font-weight: 700; font-size: 13px; font-stretch: 88%; line-height: 1;
+}
+.br-tt {
+  position: absolute; left: 9px; top: 0;
+  writing-mode: vertical-rl; transform: rotate(180deg);   /* reads bottom to top, like the base's bar */
+  white-space: nowrap; letter-spacing: 0.01em;
+  transition: color var(--t-fast) ease, transform var(--t-press) var(--ease-out);
+}
+.br[aria-pressed="true"] .br-tt { color: var(--red); font-weight: 800; }
+.br:active .br-tt { transform: rotate(180deg) scale(0.9); }
+@media (hover: hover) and (pointer: fine) {
+  .br:hover .br-line { opacity: 1; }
+  .br:hover .br-tt { color: var(--red-ink); }
+  .br[aria-pressed="true"]:hover .br-tt { color: var(--red); }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* no drawing: the ink is simply there, fading in and out */
+  .br-ink, .br[aria-pressed="true"] .br-ink { stroke-dashoffset: 0; transition: opacity 150ms ease; }
+}
+
+/* ---- under the ladder ---- */
+#curso .levels-foot { margin-top: 24px; }
+.extras { display: flex; flex-wrap: wrap; column-gap: 28px; margin-top: 6px; }
+.extras li { display: flex; }
+
+
+/* ============================================================
+   5 · SEDES — the door opens
+   The photo is the one trigger (data-enter, so the base's safety
+   timers apply). It opens from the Union Jack door, then the door
+   tag pins, then the pen writes "Pasá.". Before .will-enter (no
+   script, or already on screen) nothing is clipped or hidden.
+   The tag's entrance is a one-shot keyframe with a backwards fill,
+   not a transition, so its delays never leak into the press later.
+   ============================================================ */
+#sedes .sites-grid { margin-top: clamp(52px, 6vw, 76px); }   /* room above the photo for the note */
+.site-ph { --door: 60% 38%; }   /* the painted door, above the heads (fachada.webp) */
+
+.door-note {
+  /* the arrow's tip (x 13 of 32) lands on the door's column, at the photo's top edge */
+  left: calc(60% - 13px); top: -33px;
+  align-items: flex-start; gap: 3px; font-size: 19px;
+  --pen-d: 1000ms; --arrow-d: 1560ms;
+}
+.door-note svg { width: 32px; height: 34px; }
+
+@keyframes nb-pin-in { from { opacity: 0; transform: scale(0.6); } }
+@keyframes nb-card-in { from { opacity: 0; transform: scale(0.9); } }
+@keyframes nb-fade-in { from { opacity: 0; } }
+.ready .site-ph.will-enter:not(.is-in) .tag { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ready .site-ph.will-enter:not(.is-in) img { clip-path: circle(8% at var(--door)); }
+  .ready .site-ph.will-enter.is-in img {
+    clip-path: circle(140% at var(--door));
+    transition: clip-path 600ms var(--ease-in-out);
+  }
+  .ready .site-ph.will-enter.is-in .tag-pin { animation: nb-pin-in var(--t-fast) var(--ease-out) 520ms backwards; }
+  .ready .site-ph.will-enter.is-in .tag-card { animation: nb-card-in var(--t-ui) var(--ease-out) 640ms backwards; }
+  .ready .site-ph.will-enter.is-in .tag-card span { animation: nb-fade-in var(--t-fast) var(--ease-out) 720ms backwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ready .site-ph.will-enter:not(.is-in) img { opacity: 0; }
+  .ready .site-ph.will-enter.is-in img { transition: opacity var(--t-fast) ease; }
+  .ready .site-ph.will-enter.is-in .tag { animation: nb-fade-in var(--t-fast) ease 200ms backwards; }
+}
+
+
+/* ============================================================
+   6 · CALLS TO ACTION — in context, at the end of each page;
+   a round WhatsApp button instead of the bar
+   ============================================================ */
+.sec-cta { margin-top: clamp(28px, 4vw, 44px); }
+#curso .levels-cta { margin-top: 20px; }
+.fees-body .sec-cta { margin-top: 24px; }
+
+/* id="dock": base.js toggles .is-on, aria-hidden and the tab stop */
+.fab {
+  position: fixed; z-index: 40;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  display: grid; place-items: center;
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--red); color: var(--white); text-decoration: none;
+  /* the pins' white ring keeps it apart from a red or blue ground */
+  box-shadow: 0 0 0 3px var(--white), 0 8px 22px rgba(0, 27, 94, 0.24), 0 2px 6px rgba(0, 27, 94, 0.16);
+  opacity: 0; visibility: hidden;
+  transition: opacity var(--t-fast) ease, visibility 0s var(--t-fast), transform var(--t-press) var(--ease-out), background-color var(--t-fast) ease;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.fab .ico { width: 30px; height: 30px; }
+.fab.is-on {
+  opacity: 1; visibility: visible;
+  transition: opacity var(--t-fast) ease, transform var(--t-press) var(--ease-out), background-color var(--t-fast) ease;
+}
+.fab:active { transform: scale(0.94); background: var(--red-ink); }
+.fab:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; border-radius: 50%; }
+@media (hover: hover) and (pointer: fine) { .fab:hover { background: var(--red-ink); } }
+
+
+/* ============================================================
+   PHONES (< 720px)
+   ============================================================ */
+@media (max-width: 719.98px) {
+  /* the new words in the year strip: compact cards, like Sedes and Contacto */
+  .ev-ph .tag-card { padding: 6px 10px 7px 9px; font-size: 12px; }
+  .ev-ph .tag-card b { font-size: 14px; }
+}
+@media (max-width: 374.98px) {
+  /* the ladder lost 80px to the brackets: the sentences step down a size */
+  #curso .bubble { font-size: 16px; padding: 9px 13px 11px; }
+}
+
+
+/* ============================================================
+   TABLET AND UP (≥ 720px)
+   ============================================================ */
+@media (min-width: 720px) {
+  /* the notebook's red margin line, in the gutter left of the text */
+  .paper::before {
+    content: ""; position: absolute; z-index: -1; top: 0; bottom: 0;
+    left: calc(max(var(--gut), (100% - var(--wrap)) / 2 + var(--gut)) - min(24px, var(--gut) / 2));
+    width: 2px; background: rgba(207, 20, 43, 0.34);
+    pointer-events: none;
+  }
+
+  #curso { --lane: 26px; --rail-gap: 14px; }
+  .br-t { font-size: 14px; }
+
+  /* all four cards on one build, so the swap reads as one card changing */
+  .cstage .c-ph { width: clamp(200px, 30vw, 268px); margin-top: 30px; }
+}
+@media (min-width: 720px) and (max-width: 1023.98px) {
+  /* every card now has the big photo the base gave Kids and Teens only:
+     the English name steps down so "Adults" still clears it */
+  .cstage .c-name { font-size: clamp(68px, 18vw, 160px); }
+
+  /* the base's three columns, narrowed to leave the sentences room beside the rail */
+  #curso .lv { grid-template-columns: 150px minmax(0, 1fr) 96px; column-gap: 20px; }
+  #curso .lv .stamp { width: 96px; height: 96px; font-size: 13px; }
+  #curso .lv .stamp b { font-size: 34px; }
+}
+
+
+/* ============================================================
+   DESKTOP (≥ 1024px)
+   ============================================================ */
+@media (min-width: 1024px) {
+  .paper { --rule: 27px; }   /* 18px × 1.5 */
+
+  #curso { --lane: 34px; --rail-gap: 16px; }
+  .br-t { font-size: 15px; }
+  .br-tt { left: 12px; }
+
+  /* one card, full width: words and button on the left, the photo on the right */
+  .cstage .course {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "head ph" "text ph" "foot ph";
+    grid-template-rows: auto 1fr auto;
+    column-gap: 48px; padding: 40px 44px;
+  }
+  .cstage .c-age { font-size: 30px; }
+  .cstage .c-name { font-size: clamp(96px, 10vw, 150px); }
+  .cstage .c-ph { width: clamp(200px, 20vw, 260px); margin-top: 0; align-self: center; }
+  .cstage .c-text { margin-top: 22px; align-self: start; font-size: 19px; }
+  .c-range { font-size: 16px; }
+
+  /* the Equipo page's own message sits under the three points */
+  .team .sec-cta { padding-left: calc((100% - 11 * 24px) / 12 * 4 + 4 * 24px); }
+
+  /* the header keeps "Escribinos" on screen: no floating button */
+  .fab { display: none; }
+}
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  #curso .lv { grid-template-columns: 200px minmax(0, 1fr) 120px; }
+}
+@media (min-width: 1280px) {
+  /* wide screens: wider lanes, labels written across */
+  #curso { --lane: 88px; --rail-gap: 16px; }
+  .nb .rail { --br-tick: 12; }
+  .br-t { height: auto; margin: 14px 0 0 16px; font-size: 16px; }
+  .br-tt { position: static; display: inline-block; writing-mode: horizontal-tb; transform: none; }
+  .br:active .br-tt { transform: scale(0.94); }
+}
+
+
+/* ============================================================
+   LAST: the tag card's press and release. Same weight as every
+   entrance rule that sets the card's transition (base F5, 0-5-0),
+   so it has to come after them to win once the card is tapped.
+   ============================================================ */
+.ready .tag.can-say.is-said .tag-card { transform: scale(0.95); transition: transform 100ms var(--ease-out); }
+.ready .tag.can-say.was-said .tag-card { transition: transform var(--t-fast) var(--ease-out), opacity var(--t-ui) var(--ease-out); }
+
+/* ---------- lead's review fix: the hero word must be hearable on phones ----------
+   The base hides the hero tag on short phone viewports (Instagram's webview)
+   because its card collides with the stamp. Here the tag is the first thing a
+   parent can tap to hear a word, so it stays, with its card flipped to the
+   left of the pin, over the umbrella's canopy and clear of faces and stamp. */
+@media (max-width: 719.98px) and (min-aspect-ratio: 12 / 25) {
+  .nb .wall-pins { display: block; }
+  .nb .wall-pins .tag--br .tag-card {
+    top: auto; bottom: 9px; left: auto; right: 9px;
+    border-radius: 16px 16px 3px 16px; transform-origin: 100% 100%;
+  }
+}

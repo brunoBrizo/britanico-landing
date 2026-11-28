@@ -1241,6 +1241,19 @@ html.menu-open .top:not(.off-wall)::before { opacity: 1; }
   .wall-tab .hero-cta { margin-top: 22px; }
 }
 
+/* roomy screens: the tab no longer bleeds from the left edge (that left a
+   slab of empty white beside the copy). It stands on the page as a card
+   on the content column: flat side left, the B's bowl right, its text
+   still in line with the greeting. */
+@media (min-width: 1440px) and (min-aspect-ratio: 3 / 2) {
+  .wall-tab {
+    width: calc(30rem + 84px);
+    margin-left: calc((100vw - var(--wrap)) / 2 + var(--gut) - 32px);
+    border-radius: 8px 112px 0 0;
+  }
+  .wall-tab-in { padding: 30px 52px 30px 32px; }
+}
+
 /* very wide: the photo has stopped growing and floats on the wall */
 @media (min-width: 1720px) and (min-aspect-ratio: 3 / 2) {
   .wall-ph { --fe-l: 9%; --fe-r: 9%; }
@@ -1810,6 +1823,13 @@ a, button { touch-action: manipulation; }
     --stage-min: 330px;
   }
   .ready.pq .pq-age, .ready.pq .wall-tab .hero-cta { margin-top: 20px; }
+  /* the question and its chips share one line of the tab's text column */
+  .pq-chip > span { padding: 0 15px; }
+}
+@media (min-width: 1024px) and (max-width: 1439.98px) and (min-aspect-ratio: 3 / 2) {
+  /* laptops (the tab still bleeds from the left edge): 2rem wider, so that
+     line fits and the tab is a row shorter */
+  .ready.pq .wall-tab { width: max(calc((100vw - var(--wrap)) / 2 + var(--gut) + 32rem), calc(var(--gut) + 32rem)); }
 }
 
 
